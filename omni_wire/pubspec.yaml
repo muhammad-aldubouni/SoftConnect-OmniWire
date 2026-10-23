@@ -22,6 +22,11 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   google_fonts: ^8.2.1
+  flutter_eval:
+    git:
+      url: https://github.com/normidar/flutter_eval.git
+      ref: 4dd97ff50bc2dd012a757bd618e4df9fc11d69b6
+  dart_eval: ^0.8.5
 
 dev_dependencies:
   flutter_test:

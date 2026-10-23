@@ -1,5 +1,7 @@
 import "package:omni_wire/core/services/di/services_registeration.dart";
 import "package:omni_wire/presentation/views/ide_shell_screen.dart";
+import "package:flutter_localizations/flutter_localizations.dart"
+    as flutter_localizations;
 import "package:state_shell/app_shell.dart";
 import "package:state_shell/material.dart";
 
@@ -17,6 +19,9 @@ void startApp() async {
     appRoot: () => MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: appTheme(),
+      localizationsDelegates:
+          flutter_localizations.GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('en', 'US')],
       home: Scaffold(body: IDEShell()),
     ),
   );

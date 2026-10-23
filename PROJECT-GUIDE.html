@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Project overview and source-file guide for SoftConnect OmniWire.">
+  <title>SoftConnect OmniWire — Project Guide</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #59677d;
+      --line: #dce4ef;
+      --paper: #ffffff;
+      --wash: #f3f6fb;
+      --blue: #2855c5;
+      --purple: #7048c8;
+      --green: #177b63;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--wash); color: var(--ink); line-height: 1.6; }
+    a { color: var(--blue); }
+    .hero {
+      padding: 56px max(24px, calc((100% - 1080px) / 2));
+      color: white;
+      background: linear-gradient(125deg, #172f72, #2855c5 58%, #7048c8);
+    }
+    .hero p { max-width: 720px; color: #e1e9ff; }
+    .eyebrow { margin: 0 0 8px; font-size: .78rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.1; }
+    h2 { margin: 0 0 14px; font-size: 1.65rem; }
+    h3 { margin: 0 0 8px; font-size: 1.05rem; }
+    main { max-width: 1080px; margin: 0 auto; padding: 28px 24px 64px; }
+    section { margin: 28px 0; scroll-margin-top: 16px; }
+    .panel, .file-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--paper);
+      box-shadow: 0 5px 20px #1d31500a;
+    }
+    .panel { padding: 22px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .metric { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+    .metric strong { display: block; font-size: 1.15rem; }
+    .muted { color: var(--muted); }
+    .toc { display: flex; flex-wrap: wrap; gap: 9px; margin: 18px 0 0; }
+    .toc a {
+      padding: 6px 11px;
+      border: 1px solid #ffffff55;
+      border-radius: 999px;
+      color: white;
+      text-decoration: none;
+      background: #ffffff12;
+    }
+    .toc a:hover { background: #ffffff2a; }
+    .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .flow article { padding: 16px; border-left: 3px solid var(--blue); border-radius: 8px; background: var(--paper); }
+    .flow article:nth-child(even) { border-left-color: var(--purple); }
+    .file-list { display: grid; gap: 10px; }
+    .file-card { padding: 15px 17px; }
+    .file-card p { margin: 5px 0 0; }
+    .path { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .9rem; overflow-wrap: anywhere; }
+    .path a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .badge {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      color: var(--green);
+      background: #e5f5ef;
+      font-size: .72rem;
+      font-weight: 700;
+      vertical-align: 2px;
+    }
+    .notice { border-left: 4px solid #d48b22; background: #fffaf0; }
+    ul { padding-left: 21px; }
+    li + li { margin-top: 5px; }
+    footer { padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+    @media (max-width: 600px) {
+      .hero { padding: 40px 22px; }
+      main { padding: 20px 16px 44px; }
+      .panel { padding: 17px; }
+    }
+    @media print {
+      body { background: white; }
+      .hero { padding: 24px; print-color-adjust: exact; }
+      main { max-width: none; padding: 16px 0; }
+      .panel, .file-card, .metric, .flow article { break-inside: avoid; box-shadow: none; }
+      a { color: inherit; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">Repository documentation</p>
+    <h1>SoftConnect OmniWire</h1>
+    <p>A project overview and source-file guide for the Flutter applications, visual workflow-builder prototype, and component catalog in this repository.</p>
+    <nav class="toc" aria-label="On this page">
+      <a href="#overview">Overview</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#omniwire-files">OmniWire files</a>
+      <a href="#other-files">Other project files</a>
+      <a href="#status">Current state</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="overview">
+      <h2>Project overview</h2>
+      <div class="panel">
+        <p><strong>OmniWire</strong> is the main app: a Flutter desktop-oriented interface prototype for building embedded/IoT automation workflows. Its domain represents components, configurable code blocks, conditions, and workflows. Component definitions are JSON data that describe generated-code snippets, their setup, actions, triggers, and selectable parameters.</p>
+        <p>The repository also contains <strong>stav_app</strong>, a separate Flutter app package whose current Dart entry point is the default counter-app starter. The two app folders have independent package manifests and platform runners; they are not one combined Flutter application.</p>
+        <div class="grid">
+          <div class="metric"><strong>omni_wire/</strong><span class="muted">Primary workflow-builder application</span></div>
+          <div class="metric"><strong>stav_app/</strong><span class="muted">Separate Flutter starter application</span></div>
+          <div class="metric"><strong>components/</strong><span class="muted">JSON catalog of embedded-code components</span></div>
+          <div class="metric"><strong>application-design.dio</strong><span class="muted">Editable UI/layout design sketch</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <h2>How the main app is organized</h2>
+      <div class="panel">
+        <div class="flow">
+          <article><h3>1. Component data</h3><p class="muted">JSON definitions are read by a data source and converted into typed models and domain entities.</p></article>
+          <article><h3>2. Domain</h3><p class="muted">Entities define the concepts used by the app; repository contracts and a use case expose component data to the UI.</p></article>
+          <article><h3>3. Presentation</h3><p class="muted">View models hold small pieces of UI state. Screens and widgets render the shell, workflow canvas, and side panel.</p></article>
+          <article><h3>4. Startup and wiring</h3><p class="muted">The entry point starts the app, while dependency injection connects data sources, repositories, use cases, and view models.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="omniwire-files">
+      <h2>OmniWire source-file guide</h2>
+      <p class="muted">Each Dart file under <code>omni_wire/lib/</code> is listed below. Select a path to open the file in the repository.</p>
+
+      <h3>Application startup and core</h3>
+      <div class="file-list">
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/main.dart">omni_wire/lib/main.dart</a></div><p>Flutter entry point; delegates startup to <code>startApp()</code>.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/core/app.dart">omni_wire/lib/core/app.dart</a></div><p>Initializes dependency registration, configures the app shell and theme, then launches the IDE shell screen.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/core/services/di/services_registeration.dart">omni_wire/lib/core/services/di/services_registeration.dart</a></div><p>Registers the service locator bindings for the app, component data source/repository, use case, and view models.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/core/enums/logical_operation.dart">omni_wire/lib/core/enums/logical_operation.dart</a></div><p>Defines the boolean condition operators supported by condition groups: <code>and</code> and <code>or</code>.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/core/themeing/themes.dart">omni_wire/lib/core/themeing/themes.dart</a></div><p>Provides shared colors and theme-aware design tokens used across the main builder interface.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/core/app_builder/app_builder_controls.dart">omni_wire/lib/core/app_builder/app_builder_controls.dart</a></div><p>Contains reusable smart-home dashboard UI controls: theme/card styling, system overview, toggle and slider device cards, energy display, room tabs, and scene shortcuts.</p></article>
+      </div>
+
+      <h3>Domain entities</h3>
+      <div class="file-list">
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/domain/entities/code_block.dart">omni_wire/lib/domain/entities/code_block.dart</a></div><p>Represents a named code snippet and its parameter selections; can make a copy with an identifier substituted into placeholders.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/domain/entities/component.dart">omni_wire/lib/domain/entities/component.dart</a></div><p>Represents a reusable hardware/software component, including includes, globals, setup, action, and trigger code blocks.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/domain/entities/condition_group.dart">omni_wire/lib/domain/entities/condition_group.dart</a></div><p>Represents a boolean group of conditions with an AND/OR operation; its condition list can contain nested values.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/domain/entities/project.dart">omni_wire/lib/domain/entities/project.dart</a></div><p>Holds project identity and path together with components, workflows, global controls, and code sections.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/domain/entities/selection.dart">omni_wire/lib/domain/entities/selection.dart</a></div><p>Describes a configurable code parameter: label, replacement token, input type, optional range/options, and current value.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/domain/entities/workflow.dart">omni_wire/lib/domain/entities/workflow.dart</a></div><p>Represents a named automation workflow with a condition group and a list of actions; derives an identifier from its name and object hash.</p></article>
+      </div>
+
+      <h3>Domain contracts and use case</h3>
+      <div class="file-list">
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/domain/repositories/components_data_repo.dart">omni_wire/lib/domain/repositories/components_data_repo.dart</a></div><p>Declares the contract for retrieving component entities, independent of the storage implementation.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/domain/repositories/project_repo.dart">omni_wire/lib/domain/repositories/project_repo.dart</a></div><p>Declares project load and save operations for implementations that persist project entities.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/domain/use_cases/get_components_usecase.dart">omni_wire/lib/domain/use_cases/get_components_usecase.dart</a></div><p>Encapsulates retrieving component data through the repository for the presentation layer.</p></article>
+      </div>
+
+      <h3>Data sources, models, and repositories</h3>
+      <div class="file-list">
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/data/data_sources/components_datasource.dart">omni_wire/lib/data/data_sources/components_datasource.dart</a></div><p>Defines the low-level contract for fetching component records as JSON-like maps.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/data/data_sources/components_datasource_imp.dart">omni_wire/lib/data/data_sources/components_datasource_imp.dart</a></div><p>Reads JSON files from the configured component directory and returns decoded records.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/data/data_sources/project_data_source.dart">omni_wire/lib/data/data_sources/project_data_source.dart</a></div><p>Declares low-level project save/load operations over map data.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/data/data_sources/project_data_source_imp.dart">omni_wire/lib/data/data_sources/project_data_source_imp.dart</a></div><p>Provides a mock project data source: it writes saved data to <code>./project-example.json</code>, while loading currently returns an empty map.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/data/models/code_block_model.dart">omni_wire/lib/data/models/code_block_model.dart</a></div><p>Converts code-block JSON to/from the domain entity, including nested parameter selections.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/data/models/component_model.dart">omni_wire/lib/data/models/component_model.dart</a></div><p>Parses and serializes component JSON and maps its code-block models to domain component entities.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/data/models/condition_group_model.dart">omni_wire/lib/data/models/condition_group_model.dart</a></div><p>Serializes and restores condition groups, including nested groups and code blocks, and maps operation names to the enum.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/data/models/project_model.dart">omni_wire/lib/data/models/project_model.dart</a></div><p>Maps complete project data between JSON, persistence models, and domain entities.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/data/models/selection_model.dart">omni_wire/lib/data/models/selection_model.dart</a></div><p>Converts parameter selection data—including selectable item pairs—between JSON and the domain entity.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/data/models/workflow_model.dart">omni_wire/lib/data/models/workflow_model.dart</a></div><p>Converts workflow actions, conditions, name, and identifier between JSON and workflow entities.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/data/repositories/components_data_repo_imp.dart">omni_wire/lib/data/repositories/components_data_repo_imp.dart</a></div><p>Implements the component repository by fetching raw records from the data source and converting them to component entities.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/data/repositories/project_repo_imp.dart">omni_wire/lib/data/repositories/project_repo_imp.dart</a></div><p>Implements project repository conversion between domain objects and the project data source.</p></article>
+      </div>
+
+      <h3>Presentation: view models and screens</h3>
+      <div class="file-list">
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/viewmodels/embedded_code_builder_viewmodel.dart">omni_wire/lib/presentation/viewmodels/embedded_code_builder_viewmodel.dart</a></div><p>Holds the available and added components, initial workflow list, and readiness state for the embedded-code builder; loads components through the use case.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/viewmodels/ide_shell_viewmodel.dart">omni_wire/lib/presentation/viewmodels/ide_shell_viewmodel.dart</a></div><p>Tracks which IDE tab is selected and exposes methods to switch to the visual canvas or app-builder tab.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/views/ide_shell_screen.dart">omni_wire/lib/presentation/views/ide_shell_screen.dart</a></div><p>Assembles the main IDE shell: top navigation, canvas tabs, and the selected builder view.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/views/embedded_code_builder.dart">omni_wire/lib/presentation/views/embedded_code_builder.dart</a></div><p>Loads the embedded-builder view model, shows a loading indicator until component data is ready, then displays the workflow canvas and action panel.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/views/app_builder.dart">omni_wire/lib/presentation/views/app_builder.dart</a></div><p>Provides the current app-builder canvas layout and right-side panel; the central content remains a scaffold.</p></article>
+      </div>
+
+      <h3>Presentation: reusable widgets</h3>
+      <div class="file-list">
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/widgets/blurred_container.dart">omni_wire/lib/presentation/widgets/blurred_container.dart</a></div><p>Builds a translucent, blurred glass-style container with a subtle animated shimmer.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/widgets/button.dart">omni_wire/lib/presentation/widgets/button.dart</a></div><p>Reusable themed outlined button with an add icon and caller-provided label/action.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/widgets/canvas_header.dart">omni_wire/lib/presentation/widgets/canvas_header.dart</a></div><p>Renders the canvas tab selector and connects the implemented visual-canvas and app-builder tabs to the shell view model.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/widgets/code_block_view.dart">omni_wire/lib/presentation/widgets/code_block_view.dart</a></div><p>Displays a code-block card and its parameter names/values in the workflow editor.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/widgets/condition_group_view.dart">omni_wire/lib/presentation/widgets/condition_group_view.dart</a></div><p>Renders nested condition groups with an AND/OR indicator and controls for adding/removing conditions or groups.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/widgets/navigation_bar.dart">omni_wire/lib/presentation/widgets/navigation_bar.dart</a></div><p>Builds the top brand/navigation strip with the OmniWire name and version badge.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/widgets/resizeable_container.dart">omni_wire/lib/presentation/widgets/resizeable_container.dart</a></div><p>Wraps content in a container with a draggable side handle that adjusts its width, subject to a minimum.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/widgets/side_bar.dart">omni_wire/lib/presentation/widgets/side_bar.dart</a></div><p>Builds the resizable right-side action/inspector panel and its optional translucent modal.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/lib/presentation/widgets/workflow_canvas.dart">omni_wire/lib/presentation/widgets/workflow_canvas.dart</a></div><p>Displays workflows as a scrollable WHEN/THEN canvas, composing condition groups and code-block cards for triggers and actions.</p></article>
+      </div>
+    </section>
+
+    <section id="other-files">
+      <h2>Other project files</h2>
+      <div class="file-list">
+        <article class="file-card"><div class="path"><a href="components/component_file.json">components/component_file.json</a></div><p>Example Servo component definition. It describes the include, global object setup, pin-selection setup code, a rotation action, and a rotation-angle trigger with substitution tokens.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/project-example.json">omni_wire/project-example.json</a></div><p>Example serialized project data containing an AND/OR condition tree. Useful as a data-shape example; the current mock loader does not yet read it.</p></article>
+        <article class="file-card"><div class="path"><a href="application-design.dio">application-design.dio</a></div><p>Draw.io design sketch showing a project/app designer with trigger/action blocks, properties panel, and component panel.</p></article>
+        <article class="file-card"><div class="path"><a href="omni_wire/README.md">omni_wire/README.md</a></div><p>README for the main app package; currently still the default Flutter-project placeholder.</p></article>
+        <article class="file-card"><div class="path"><a href="stav_app/README.md">stav_app/README.md</a></div><p>README for the second app package; describes the default Flutter starter setup.</p></article>
+      </div>
+      <div class="panel" style="margin-top:14px">
+        <h3>App manifests and platform folders</h3>
+        <p><code>omni_wire/pubspec.yaml</code> and <code>stav_app/pubspec.yaml</code> declare each app’s Dart SDK range, Flutter dependencies, package identity, and Flutter asset settings. Their respective <code>pubspec.lock</code> files record resolved dependency versions.</p>
+        <p>Both apps contain standard Flutter platform runners/configuration under <code>android/</code>, <code>ios/</code>, <code>linux/</code>, <code>macos/</code>, <code>windows/</code>, and <code>web/</code>. These folders hold native launch/build settings, platform metadata, web entry pages, and generated plugin-registration code. For the primary app, <a href="omni_wire/android/app/build.gradle.kts">omni_wire/android/app/build.gradle.kts</a> configures the Android application build, while <a href="omni_wire/web/index.html">omni_wire/web/index.html</a> is the Flutter web host page.</p>
+        <p><a href="omni_wire/analysis_options.yaml">omni_wire/analysis_options.yaml</a> and <a href="stav_app/analysis_options.yaml">stav_app/analysis_options.yaml</a> configure Dart analysis and lint rules. <a href="omni_wire/devtools_options.yaml">omni_wire/devtools_options.yaml</a> is the DevTools extension settings file. Flutter metadata and ignore files support tooling and version control; build output directories contain generated artifacts and are not application source.</p>
+        <p><a href="stav_app/lib/main.dart">stav_app/lib/main.dart</a> is the second app's default Flutter counter-demo entry point. Its <a href="stav_app/.vscode/launch.json">launch configuration</a> defines debug, profile, and release run targets.</p>
+      </div>
+    </section>
+
+    <section id="status">
+      <h2>Current implementation notes</h2>
+      <div class="panel notice">
+        <ul>
+          <li>The OmniWire UI is a prototype: several visible buttons currently have empty callbacks, and workflow selection/editing is not wired end to end.</li>
+          <li>The component data source currently uses a machine-specific absolute directory path. A portable project-relative or configurable asset location would be needed for other machines and packaged builds.</li>
+          <li>The project data source is a mock implementation: saving writes a relative example file, and loading currently returns an empty map.</li>
+          <li>The app-builder controls are reusable UI pieces, but the current <code>AppBuilder</code> screen is only a layout scaffold.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      <p>Generated from the repository contents. This is a static HTML document; it requires no server, JavaScript, or external libraries. Open <code>PROJECT-GUIDE.html</code> directly in a browser. File links are relative to the repository root.</p>
+    </footer>
+  </main>
+</body>
+</html>
