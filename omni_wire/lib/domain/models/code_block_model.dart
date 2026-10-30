@@ -1,4 +1,4 @@
-import 'package:omni_wire/data/models/selection_model.dart';
+import 'package:omni_wire/domain/models/selection_model.dart';
 import 'package:omni_wire/domain/entities/code_block.dart';
 
 class CodeBlockModel {

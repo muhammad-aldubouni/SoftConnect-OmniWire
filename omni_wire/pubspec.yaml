@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 0.1.0+1
 
 environment:
-  sdk: ^3.12.2
+  sdk: ^3.13.0
 
 dependencies:
   get_it:
@@ -22,11 +22,9 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   google_fonts: ^8.2.1
-  flutter_eval:
-    git:
-      url: https://github.com/normidar/flutter_eval.git
-      ref: 4dd97ff50bc2dd012a757bd618e4df9fc11d69b6
-  dart_eval: ^0.8.5
+  ffi: ^2.1.3
+  webview_all: ^1.4.6
+  webview_all_linux: ^1.4.6
 
 dev_dependencies:
   flutter_test:

@@ -1,6 +1,6 @@
-import 'package:omni_wire/data/models/code_block_model.dart';
-import 'package:omni_wire/data/models/component_model.dart';
-import 'package:omni_wire/data/models/workflow_model.dart';
+import 'package:omni_wire/domain/models/code_block_model.dart';
+import 'package:omni_wire/domain/models/component_model.dart';
+import 'package:omni_wire/domain/models/workflow_model.dart';
 import 'package:omni_wire/domain/entities/project.dart';
 import 'package:omni_wire/domain/entities/code_block.dart';
 

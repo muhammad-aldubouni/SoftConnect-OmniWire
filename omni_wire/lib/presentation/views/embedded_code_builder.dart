@@ -1,4 +1,4 @@
-import 'package:omni_wire/core/services/di/services_registeration.dart';
+import 'package:omni_wire/core/services_registeration.dart';
 import 'package:omni_wire/core/themeing/themes.dart';
 import 'package:omni_wire/presentation/viewmodels/embedded_code_builder_viewmodel.dart';
 import "package:state_shell/material.dart";

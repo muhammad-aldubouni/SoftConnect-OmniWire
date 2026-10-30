@@ -1,25 +1,35 @@
-import 'package:flutter/gestures.dart';
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:state_shell/material.dart';
 import 'package:omni_wire/core/themeing/themes.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:webview_all/webview_all.dart';
 
 class AppPreviewCanvas extends StatefulWidget {
-  const AppPreviewCanvas({super.key, required this.preview});
+  const AppPreviewCanvas({
+    super.key,
+    required this.previewUrl,
+    required this.isLoading,
+    required this.error,
+    required this.onReload,
+  });
 
-  final Widget preview;
+  final String? previewUrl;
+  final bool isLoading;
+  final String? error;
+  final AsyncCallback onReload;
 
   @override
   State<AppPreviewCanvas> createState() => _AppPreviewCanvasState();
 }
 
 class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
-  static const _minZoom = 0.5;
-  static const _maxZoom = 4.0;
-
-  final TransformationController _transformationController =
-      TransformationController();
-  final GlobalKey _canvasViewportKey = GlobalKey();
   final GlobalKey _deviceFrameKey = GlobalKey();
+  final GlobalKey _previewWidgetKey = GlobalKey();
+  late final WebViewController _webViewController;
+  late final Future<void> _webViewReady;
+  String? _webViewError;
   bool _deviceHovered = false;
   int selectedViewportIndex = 1;
 
@@ -51,9 +61,28 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
   ];
 
   @override
-  void dispose() {
-    _transformationController.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _webViewController = WebViewController();
+    _webViewReady = _configureWebView();
+    unawaited(
+      _webViewReady.catchError((Object error) {
+        if (mounted) {
+          setState(
+            () => _webViewError = 'Could not initialize WebView: $error',
+          );
+        }
+      }),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant AppPreviewCanvas oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.previewUrl != oldWidget.previewUrl &&
+        widget.previewUrl != null) {
+      _loadPreview(widget.previewUrl!);
+    }
   }
 
   @override
@@ -69,39 +98,7 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildToolbar(),
-          Expanded(
-            child: Listener(
-              key: _canvasViewportKey,
-              onPointerSignal: _handlePointerSignal,
-              child: InteractiveViewer(
-                transformationController: _transformationController,
-                panEnabled: !_deviceHovered,
-                scaleEnabled: !_deviceHovered,
-                minScale: _minZoom,
-                maxScale: _maxZoom,
-                boundaryMargin: const EdgeInsets.all(200),
-                trackpadScrollCausesScale: false,
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.contain,
-                      child: SizedBox(
-                        width: _viewports[selectedViewportIndex].width
-                            .toDouble(),
-                        height: _viewports[selectedViewportIndex].height
-                            .toDouble(),
-                        child: _buildDeviceFrame(
-                          context,
-                          _viewports[selectedViewportIndex],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          Expanded(child: _buildPreviewStage(context)),
         ],
       ),
     );
@@ -147,27 +144,18 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
               ),
             ),
           ),
-          _buildZoomButton(
-            icon: Icons.remove,
-            semanticLabel: 'Zoom out',
-            onTap: () => _changeZoom(0.8),
-          ),
-          _buildZoomButton(
-            icon: Icons.add,
-            semanticLabel: 'Zoom in',
-            onTap: () => _changeZoom(1.25),
-          ),
-          _buildZoomButton(
-            icon: Icons.fit_screen,
-            semanticLabel: 'Fit preview',
-            onTap: () => _transformationController.value = Matrix4.identity(),
+          const SizedBox(width: 8),
+          _buildActionButton(
+            icon: Icons.refresh,
+            semanticLabel: 'Hot reload app',
+            onTap: _reloadPreview,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildZoomButton({
+  Widget _buildActionButton({
     required IconData icon,
     required String semanticLabel,
     required VoidCallback onTap,
@@ -188,50 +176,27 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
     );
   }
 
-  void _changeZoom(double factor) {
-    final currentScale = _transformationController.value.getMaxScaleOnAxis();
-    final newScale = (currentScale * factor).clamp(_minZoom, _maxZoom);
-    _transformationController.value = Matrix4.identity()
-      ..scaleByDouble(newScale, newScale, newScale, 1);
-  }
+  /// constrained: false ensures the device frame holds its exact intrinsic viewport size
+  /// even when the application window is smaller, allowing smooth panning.
+  Widget _buildPreviewStage(BuildContext context) {
+    final viewport = _viewports[selectedViewportIndex];
 
-  void _handlePointerSignal(PointerSignalEvent event) {
-    if (event is! PointerScrollEvent ||
-        event.kind != PointerDeviceKind.trackpad ||
-        _isPointerOverDevice(event.position)) {
-      return;
-    }
-
-    final canvasContext = _canvasViewportKey.currentContext;
-    final canvasRenderObject = canvasContext?.findRenderObject();
-    if (canvasRenderObject is! RenderBox || !canvasRenderObject.hasSize) {
-      return;
-    }
-
-    final localPosition = canvasRenderObject.globalToLocal(event.position);
-    final currentScale = _transformationController.value.getMaxScaleOnAxis();
-    final factor = (1 - event.scrollDelta.dy * 0.002).clamp(0.8, 1.25);
-    final newScale = (currentScale * factor).clamp(_minZoom, _maxZoom);
-    final scaleFactor = newScale / currentScale;
-
-    _transformationController.value = Matrix4.identity()
-      ..translateByDouble(localPosition.dx, localPosition.dy, 0, 1)
-      ..scaleByDouble(scaleFactor, scaleFactor, scaleFactor, 1)
-      ..translateByDouble(-localPosition.dx, -localPosition.dy, 0, 1)
-      ..multiply(_transformationController.value);
-  }
-
-  bool _isPointerOverDevice(Offset globalPosition) {
-    final renderObject = _deviceFrameKey.currentContext?.findRenderObject();
-    if (renderObject is! RenderBox || !renderObject.hasSize) {
-      return false;
-    }
-
-    final topLeft = renderObject.localToGlobal(Offset.zero);
-    final bottomRight = renderObject.localToGlobal(
-      renderObject.size.bottomRight(Offset.zero),
+    return InteractiveViewer(
+      panEnabled: !_deviceHovered,
+      scaleEnabled:
+          false, // Prevents matrix scaling/transformations to keep Linux WebView visible
+      constrained:
+          false, // Prevents the window size from shrinking or squishing the device frame
+      boundaryMargin: const EdgeInsets.all(double.infinity),
+      child: Padding(
+        padding: const EdgeInsets.all(64),
+        child: SizedBox(
+          width: viewport.width.toDouble(),
+          height: viewport.height.toDouble(),
+          child: _buildDeviceFrame(context, viewport),
+        ),
+      ),
     );
-    return Rect.fromPoints(topLeft, bottomRight).contains(globalPosition);
   }
 
   Widget _buildViewportSelector(int index, _PreviewViewport viewport) {
@@ -241,7 +206,6 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
       child: GestureDetector(
         onTap: () => setState(() {
           selectedViewportIndex = index;
-          _transformationController.value = Matrix4.identity();
         }),
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
@@ -293,17 +257,24 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
   Widget _buildDeviceFrame(BuildContext context, _PreviewViewport viewport) {
     final isDesktop = viewport.width >= 1000;
     final radius = isDesktop ? 12.0 : 28.0;
+    final framePadding = isDesktop ? 8.0 : 10.0;
+    const borderWidth = 1.8;
 
     return MouseRegion(
       onEnter: (_) => _setDeviceHover(true),
       onExit: (_) => _setDeviceHover(false),
       child: Container(
         key: _deviceFrameKey,
-        padding: EdgeInsets.all(isDesktop ? 8 : 10),
+        padding: EdgeInsets.all(framePadding),
         decoration: BoxDecoration(
-          color: const Color(0xFF08090C),
+          color: const Color(
+            0xFF08090C,
+          ), // Solid bezel background matches rounded corners
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: EnterpriseColors.textMuted, width: 1.8),
+          border: Border.all(
+            color: EnterpriseColors.textMuted,
+            width: borderWidth,
+          ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withAlpha(90),
@@ -312,22 +283,100 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(isDesktop ? 5 : 20),
-          child: SizedBox.expand(
-            child: MediaQuery(
-              data: MediaQueryData(
-                size: Size(
-                  viewport.width.toDouble(),
-                  viewport.height.toDouble(),
-                ),
-              ),
-              child: widget.preview,
+        child: SizedBox.expand(
+          child: MediaQuery(
+            data: MediaQueryData(
+              size: Size(viewport.width.toDouble(), viewport.height.toDouble()),
+            ),
+            child: KeyedSubtree(
+              key: _previewWidgetKey,
+              child: _buildPreviewContent(),
             ),
           ),
         ),
       ),
     );
+  }
+
+  Widget _buildPreviewContent() {
+    if (_webViewError != null) {
+      return _buildMessage(_webViewError!);
+    }
+    if (widget.previewUrl != null) {
+      return WebViewWidget(controller: _webViewController);
+    }
+    if (widget.isLoading) {
+      return Center(
+        child: CircularProgressIndicator(color: EnterpriseColors.selected),
+      );
+    }
+    return _buildMessage(
+      widget.error ?? 'Set a Flutter project in the preview configuration.',
+    );
+  }
+
+  Widget _buildMessage(String message) => ColoredBox(
+    color: const Color(0xFF211416),
+    child: Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: SelectableText(
+          message,
+          style: GoogleFonts.jetBrainsMono(
+            fontSize: 10,
+            color: const Color(0xFFFFA6A6),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Future<void> _configureWebView() async {
+    await _webViewController.setJavaScriptMode(JavaScriptMode.unrestricted);
+    await _webViewController.setNavigationDelegate(
+      NavigationDelegate(
+        onPageStarted: (_) {
+          if (mounted) {
+            setState(() => _webViewError = null);
+          }
+        },
+        onWebResourceError: (error) {
+          if ((error.isForMainFrame ?? true) && mounted) {
+            setState(
+              () => _webViewError =
+                  'Could not load the Flutter Web preview:\n'
+                  '${error.description}',
+            );
+          }
+        },
+      ),
+    );
+    final url = widget.previewUrl;
+    if (url != null) {
+      await _webViewController.loadRequest(Uri.parse(url));
+    }
+  }
+
+  Future<void> _loadPreview(String url) async {
+    try {
+      await _webViewReady;
+      if (mounted && widget.previewUrl == url) {
+        await _webViewController.loadRequest(Uri.parse(url));
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _webViewError = 'Could not load preview URL: $error');
+      }
+    }
+  }
+
+  void _reloadPreview() {
+    setState(() => _webViewError = null);
+    final url = widget.previewUrl;
+    if (url != null) {
+      unawaited(_loadPreview(url));
+    }
+    unawaited(widget.onReload());
   }
 
   void _setDeviceHover(bool isHovering) {

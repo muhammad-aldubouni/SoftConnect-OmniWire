@@ -7,8 +7,8 @@ workflows and previewing a Flutter app inside a responsive device canvas. The
 current interface has two main work areas:
 
 - **Visual Canvas** displays workflow triggers, nested conditions, and actions.
-- **App Builder** compiles Dart source from `omni_wire/lib/core/app_builder/` and
-  shows the resulting widget in phone, tablet, or desktop dimensions.
+- **App Builder** runs a configurable Flutter project in web-server mode and
+  embeds its debug URL in phone, tablet, or desktop dimensions.
 
 The repository uses a layered structure. `domain/` contains the core app
 entities and repository contracts. `data/` converts external component/project
@@ -28,8 +28,8 @@ lib/main.dart
               -> data/data_sources/components_datasource_imp.dart
           -> App Builder
               -> viewmodels/app_builder_viewmodel.dart
-              -> services/app_preview_compiler_service.dart
-              -> core/app_builder/app.dart (interpreted preview entry)
+              -> services/app_preview_runner_service.dart
+              -> configurable Flutter Web project (default: ../stav_app)
               -> widgets/app_preview_canvas.dart
 ```
 
@@ -40,12 +40,28 @@ Run Flutter commands from that directory. The app starts at
 [`main.dart`](./omni_wire/lib/main.dart), which delegates startup to
 [`core/app.dart`](./omni_wire/lib/core/app.dart).
 
-To change the interpreted live preview, edit `omni_wire/lib/core/app_builder/`.
-The default entry function is `buildPreview()` in `app.dart`; it must return a
-Flutter `Widget`. Keep APIs used there within the interpreter's supported
-surface, or implement host-side support in the preview bridge. The bridge lets
-the preview retain selected native Flutter and `state_shell` widgets without
-interpreting all their package source.
+The preview target is configured by
+[`app_preview_project_config.dart`](./omni_wire/lib/core/services/app_preview_project_config.dart).
+By default it runs the adjacent `stav_app` project at `../stav_app`, targeting
+`lib/main.dart`. Override the project with `OMNIWIRE_PREVIEW_PROJECT`, or pass a
+project path when constructing `AppPreviewProjectConfig`. The executable can
+also be overridden with `OMNIWIRE_FLUTTER_EXECUTABLE`.
+The web-server port is selected automatically unless an explicit port is
+provided through `AppPreviewProjectConfig.webPort`.
+
+The target must be a Flutter Web-capable project with a `web/` directory.
+OmniWire starts `flutter run --device-id web-server`, letting Flutter select an
+available port by default, embeds the local server in
+the existing responsive device canvas, watches the target's `lib/` directory,
+and sends Flutter hot reloads as Dart files change. The canvas toolbar also
+provides a manual hot-reload action. Linux desktop builds use WebKitGTK 4.1
+through `webview_all`; since GTK embeds the WebView as a native overlay, Linux
+uses native WebKit page zoom and resizes the device frame instead of applying
+Flutter transforms to the WebView. The selected viewport is fitted into the
+canvas initially, and toolbar, trackpad pinch, and trackpad-scroll zoom remain
+available outside the device. Gestures over the WebView are left to the
+previewed app. Ubuntu/Debian systems need the `libwebkit2gtk-4.1-dev`
+development package to build the desktop app.
 
 Component definitions are currently read from a local `components/` directory,
 and the configured path is absolute in the component data source. Project
@@ -63,19 +79,14 @@ details to revisit before distributing the app or relying on project save/load.
 | [`core/app.dart`](./omni_wire/lib/core/app.dart) | Application startup: registers services, gets the shared `App` shell, configures the app theme, localization delegates and supported locale, and launches the IDE shell screen. |
 | [`core/enums/logical_operation.dart`](./omni_wire/lib/core/enums/logical_operation.dart) | Defines the two condition-group operators, `and` and `or`, used by workflow conditions and their UI. |
 | [`core/themeing/themes.dart`](./omni_wire/lib/core/themeing/themes.dart) | Central palette for the IDE/workflow-builder UI. `EnterpriseColors` exposes colors for surfaces, borders, text, operators, selection, and accents, controlled by the static `isDark` flag. |
-| [`core/services/di/services_registeration.dart`](./omni_wire/lib/core/services/di/services_registeration.dart) | Configures GetIt registrations for the app shell, preview compiler/config/view model, component data source/repository/use case, and IDE/workflow view models. Presentation code resolves dependencies from this container. |
+| [`core/services/di/services_registeration.dart`](./omni_wire/lib/core/services/di/services_registeration.dart) | Configures GetIt registrations for the app shell, preview runner/config/view model, component data source/repository/use case, and IDE/workflow view models. Presentation code resolves dependencies from this container. |
 
 ### Live app preview
 
 | File | Purpose |
 | --- | --- |
-| [`core/services/app_preview_source_config.dart`](./omni_wire/lib/core/services/app_preview_source_config.dart) | Holds the preview source directory, package and entry-point names, package-config path, and options for loading interpreted dependency sources. |
-| [`core/services/app_preview_compiler_service.dart`](./omni_wire/lib/core/services/app_preview_compiler_service.dart) | Watches preview Dart files, loads the configured source tree, resolves requested/transitive package sources, configures `dart_eval` and `flutter_eval`, applies compatibility shims, executes the entry function, and checks that it returns a Flutter widget. |
-| [`core/services/app_preview_bridge_api.dart`](./omni_wire/lib/core/services/app_preview_bridge_api.dart) | Declares the preview-only functions visible to interpreted app source. These signatures separate interpreter-friendly calls from host-only widget implementations. |
-| [`core/services/app_preview_bridge.dart`](./omni_wire/lib/core/services/app_preview_bridge.dart) | Implements and registers those bridge functions. It builds the responsive grid and app-bar pieces, forwards callbacks, and wraps native `state_shell` cards and controls in the material theme/context they need. This preserves richer UI without compiling all of `state_shell` inside `dart_eval`. |
-| [`core/app_builder/app.dart`](./omni_wire/lib/core/app_builder/app.dart) | Interpreted `CosmicHomeApp` entry. Defines the preview `MaterialApp`, theme toggle and state, app bar, room selector, responsive controls, and quick-run scenario interactions. `buildPreview()` is the function invoked by the preview compiler. |
-| [`core/app_builder/app_builder_controls.dart`](./omni_wire/lib/core/app_builder/app_builder_controls.dart) | Interpreter-compatible declarations for the preview’s state-shell-themed cards, room selector and quick-scenario widgets. Calls the host bridge for implementations that cannot safely run in interpreted source. |
-| [`core/app_builder/app_builder_theme.dart`](./omni_wire/lib/core/app_builder/app_builder_theme.dart) | Shared preview theme-mode flag used to coordinate theme-dependent helpers inside the interpreted app. |
+| [`core/services/app_preview_project_config.dart`](./omni_wire/lib/core/services/app_preview_project_config.dart) | Configures the Flutter project directory, executable, web target, local web-server host/port, startup timeout, and source-change debounce. Defaults to `../stav_app` and `lib/main.dart`. |
+| [`core/services/app_preview_runner_service.dart`](./omni_wire/lib/core/services/app_preview_runner_service.dart) | Starts and stops `flutter run -d web-server`, extracts the local URL from process output, watches project Dart files to send hot reloads, supports manual reload/restart, and reports process failures. |
 
 ### Domain layer
 
@@ -119,7 +130,7 @@ hold serialization logic; repositories adapt data sources to domain contracts.
 
 | File | Purpose |
 | --- | --- |
-| [`presentation/viewmodels/app_builder_viewmodel.dart`](./omni_wire/lib/presentation/viewmodels/app_builder_viewmodel.dart) | Owns preview compilation state, errors and stack traces. Starts compilation, watches source changes, debounces recompiles, notifies listeners, and cancels its timer/subscription when disposed. |
+| [`presentation/viewmodels/app_builder_viewmodel.dart`](./omni_wire/lib/presentation/viewmodels/app_builder_viewmodel.dart) | Owns preview startup state, URL, and errors. Starts the configured Flutter runner, exposes a manual hot-reload action, handles process events, and stops the runner when disposed. |
 | [`presentation/viewmodels/embedded_code_builder_viewmodel.dart`](./omni_wire/lib/presentation/viewmodels/embedded_code_builder_viewmodel.dart) | Holds observable component/workflow collections and readiness state for the visual workflow builder. Loads components using `GetComponentsUsecase` and provides an operation for adding a copied component. |
 | [`presentation/viewmodels/ide_shell_viewmodel.dart`](./omni_wire/lib/presentation/viewmodels/ide_shell_viewmodel.dart) | Tracks which IDE work-area tab is active and provides actions for switching to the visual builder or app builder. |
 
@@ -135,7 +146,7 @@ hold serialization logic; repositories adapt data sources to domain contracts.
 
 | File | Purpose |
 | --- | --- |
-| [`presentation/widgets/app_preview_canvas.dart`](./omni_wire/lib/presentation/widgets/app_preview_canvas.dart) | Frames the live app preview at selectable compact-phone, phone, tablet, and desktop viewport sizes. Provides fit/zoom controls, pan/zoom interaction, and disables canvas panning while the pointer is over the rendered device. |
+| [`presentation/widgets/app_preview_canvas.dart`](./omni_wire/lib/presentation/widgets/app_preview_canvas.dart) | Frames the live WebView at selectable compact-phone, phone, tablet, and desktop viewport sizes. Provides fit/zoom/hot-reload controls, pan/zoom interaction, and disables canvas panning while the pointer is over the rendered device. |
 | [`presentation/widgets/blurred_container.dart`](./omni_wire/lib/presentation/widgets/blurred_container.dart) | Reusable clipped glass-style panel using a backdrop blur, translucent palette colors, and a repeating shimmer animation. |
 | [`presentation/widgets/button.dart`](./omni_wire/lib/presentation/widgets/button.dart) | Shared outlined action button styled with the project palette and JetBrains Mono font. |
 | [`presentation/widgets/canvas_header.dart`](./omni_wire/lib/presentation/widgets/canvas_header.dart) | Builds the work-area tab header and binds its buttons to `IdeShellViewmodel` state. |
@@ -172,8 +183,7 @@ development dependencies, and configures Flutter assets/fonts behavior.
 | `get_it` | Service locator used by `services/di/services_registeration.dart` to construct and share repositories, use cases, and view models. |
 | `state_shell` (Git) | Provides the app shell/theme integration and observable state APIs used by the IDE, plus the `material_ui`, `nebula_mist`, and animation exports used by the UI and preview bridge. This is pinned by Git URL rather than a pub.dev version. |
 | `google_fonts` | Supplies the JetBrains Mono typeface used across IDE controls, labels, and diagnostic presentation. |
-| `dart_eval` | Interpreter/compiler runtime used to compile and execute preview Dart source. |
-| `flutter_eval` (Git) | Flutter widget bridge plugin used with `dart_eval`; pinned to a specific Git commit because the preview relies on this bridge implementation. |
+| `webview_all` | Embeds the locally served Flutter Web target in the preview canvas; supports Linux, Windows, macOS, Android, iOS, and Web. Linux desktop requires WebKitGTK 4.1. |
 | `encrypt` | Declared for encryption functionality, but no import/use is currently present in `lib/`; verify whether it is needed before removing it. |
 | `archive` | Declared for archive/compression functionality, but no import/use is currently present in `lib/`; verify whether it is needed before removing it. |
 | `crypto` | Declared for cryptographic primitives, but no import/use is currently present in `lib/`; verify whether it is needed before removing it. |
@@ -195,5 +205,5 @@ the intended dependency range clearer for future updates.
 ### Where to validate changes
 
 From `omni_wire/`, run `flutter test` for tests and `flutter analyze` for static
-analysis. The preview compiler and its entry-point behavior are covered by
-`test/app_preview_compiler_service_test.dart`.
+analysis. Preview process startup, hot reload/restart commands, and source-change
+reload behavior are covered by `test/app_preview_runner_service_test.dart`.

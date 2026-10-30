@@ -1,5 +1,5 @@
-import 'package:omni_wire/data/models/code_block_model.dart';
-import 'package:omni_wire/data/models/condition_group_model.dart';
+import 'package:omni_wire/domain/models/code_block_model.dart';
+import 'package:omni_wire/domain/models/condition_group_model.dart';
 import 'package:omni_wire/domain/entities/workflow.dart';
 
 class WorkflowModel {

@@ -1,6 +1,6 @@
 import 'package:omni_wire/core/enums/logical_operation.dart';
 import 'package:omni_wire/domain/entities/code_block.dart';
-import 'package:omni_wire/data/models/code_block_model.dart';
+import 'package:omni_wire/domain/models/code_block_model.dart';
 import 'package:omni_wire/domain/entities/condition_group.dart';
 
 class ConditionGroupModel {

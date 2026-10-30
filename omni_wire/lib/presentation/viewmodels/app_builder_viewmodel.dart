@@ -1,68 +1,75 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:flutter/widgets.dart';
-import 'package:omni_wire/core/services/app_preview_compiler_service.dart';
-import 'package:omni_wire/core/services/app_preview_source_config.dart';
+import 'package:flutter/foundation.dart';
+import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart';
+import 'package:omni_wire/services/app_previewer/app_preview_runner_service.dart';
 
 class AppBuilderViewModel extends ChangeNotifier {
-  AppBuilderViewModel({required this.compiler, required this.sourceConfig});
+  AppBuilderViewModel({required this.runner, required this.projectConfig});
 
-  final AppPreviewCompilerService compiler;
-  final AppPreviewSourceConfig sourceConfig;
+  final AppPreviewRunnerService runner;
+  final AppPreviewProjectConfig projectConfig;
 
-  Widget? preview;
-  Object? compilationError;
-  StackTrace? compilationStackTrace;
-  bool isCompiling = false;
-  StreamSubscription<FileSystemEvent>? _sourceWatcher;
-  Timer? _compileDebounce;
+  String? previewUrl;
+  Object? previewError;
+  bool isStarting = false;
+  StreamSubscription<AppPreviewRunnerEvent>? _runnerEvents;
 
-  void start() {
-    compilePreview();
-    _sourceWatcher = compiler
-        .watchSource(sourceConfig)
-        .listen(
-          (event) {
-            if (!event.path.endsWith('.dart')) {
-              return;
-            }
-            _compileDebounce?.cancel();
-            _compileDebounce = Timer(
-              const Duration(milliseconds: 350),
-              compilePreview,
-            );
-          },
-          onError: (Object error, StackTrace stackTrace) {
-            compilationError = error;
-            compilationStackTrace = stackTrace;
-            notifyListeners();
-          },
-        );
-  }
-
-  void compilePreview() {
-    isCompiling = true;
-    compilationError = null;
-    compilationStackTrace = null;
+  Future<void> start() async {
+    if (previewUrl != null || isStarting) {
+      return;
+    }
+    _runnerEvents ??= runner.events.listen(_handleRunnerEvent);
+    isStarting = true;
+    previewError = null;
     notifyListeners();
 
     try {
-      preview = compiler.compile(sourceConfig);
+      final url = await runner.start(projectConfig);
+      if (!runner.isRunning) {
+        throw StateError('Flutter Web exited before the preview connected.');
+      }
+      previewUrl = url.toString();
     } catch (error, stackTrace) {
-      preview = null;
-      compilationError = error;
-      compilationStackTrace = stackTrace;
+      previewError = '$error\n$stackTrace';
     } finally {
-      isCompiling = false;
+      isStarting = false;
       notifyListeners();
     }
   }
 
+  Future<void> hotReloadOrStart() async {
+    if (previewUrl == null) {
+      await start();
+      return;
+    }
+
+    try {
+      await runner.hotReload();
+      previewError = null;
+    } catch (error, stackTrace) {
+      previewError = '$error\n$stackTrace';
+    }
+    notifyListeners();
+  }
+
+  void _handleRunnerEvent(AppPreviewRunnerEvent event) {
+    switch (event) {
+      case AppPreviewProcessExited(:final exitCode, :final output):
+        previewUrl = null;
+        previewError = output.isEmpty
+            ? 'Flutter Web preview exited with code $exitCode.'
+            : 'Flutter Web preview exited with code $exitCode.\n\n$output';
+      case AppPreviewRunnerFailure(:final message):
+        previewError = message;
+    }
+    notifyListeners();
+  }
+
   @override
   void dispose() {
-    _compileDebounce?.cancel();
-    _sourceWatcher?.cancel();
+    _runnerEvents?.cancel();
+    unawaited(runner.stop());
     super.dispose();
   }
 }

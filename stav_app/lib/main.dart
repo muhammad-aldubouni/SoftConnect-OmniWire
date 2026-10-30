@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:state_shell/material.dart';
 import 'package:state_shell/state_shell.dart';
 import 'package:state_shell/nebula_mist.dart';
 
@@ -23,16 +23,17 @@ void main() {
   app.useSystemTheme();
 }
 
+final List<String> _roomsList = const [
+  "All Devices",
+  "Living Room",
+  "Bedroom",
+  "Kitchen",
+  "Yard",
+];
+
 class CosmicHomeApp extends StatefulWidget {
   const CosmicHomeApp({super.key});
 
-  final List<String> _roomsList = const [
-    "All Devices",
-    "Living Room",
-    "Bedroom",
-    "Kitchen",
-    "Yard",
-  ];
   @override
   State<CosmicHomeApp> createState() => _CosmicHomeAppState();
 }
@@ -100,7 +101,7 @@ class _CosmicHomeAppState extends State<CosmicHomeApp> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "Cosmic Home",
+                  "",
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight
@@ -157,7 +158,7 @@ class _CosmicHomeAppState extends State<CosmicHomeApp> {
             Observer(
               notifier: _tabSelectorIndex,
               builder: () => TabsSelector(
-                rooms: widget._roomsList,
+                rooms: _roomsList,
                 selectedIndex: _tabSelectorIndex.data,
                 onRoomSelected: (idx) {
                   _tabSelectorIndex.update((_) => idx);

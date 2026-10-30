@@ -1,5 +1,5 @@
 import 'package:omni_wire/presentation/views/app_builder.dart';
-import 'package:omni_wire/core/services/di/services_registeration.dart';
+import 'package:omni_wire/core/services_registeration.dart';
 import 'package:omni_wire/core/themeing/themes.dart';
 import 'package:omni_wire/presentation/widgets/navigation_bar.dart';
 import 'package:omni_wire/presentation/widgets/canvas_header.dart';

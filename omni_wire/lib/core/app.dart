@@ -1,5 +1,5 @@
-import "package:omni_wire/core/services/di/services_registeration.dart";
-import "package:omni_wire/presentation/views/ide_shell_screen.dart";
+import "package:omni_wire/core/services_registeration.dart";
+import "package:omni_wire/presentation/views/ide_shell.dart";
 import "package:flutter_localizations/flutter_localizations.dart"
     as flutter_localizations;
 import "package:state_shell/app_shell.dart";
