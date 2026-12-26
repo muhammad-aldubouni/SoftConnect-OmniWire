@@ -1,7 +1,6 @@
 import 'package:omni_wire/presentation/views/app_builder.dart';
 import 'package:omni_wire/core/services_registeration.dart';
 import 'package:omni_wire/core/themeing/themes.dart';
-import 'package:omni_wire/presentation/widgets/navigation_bar.dart';
 import 'package:omni_wire/presentation/widgets/canvas_header.dart';
 import 'package:omni_wire/presentation/views/embedded_code_builder.dart';
 import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
@@ -33,7 +32,6 @@ class _IDEShellState extends State<IDEShell> {
           mainAxisAlignment: .start,
           spacing: 0,
           children: [
-            buildTopNavBar(),
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: buildCanvasHeader(vm),

@@ -1,10 +1,10 @@
 name: omni_wire
-description: "A new Flutter project."
+description: "An IDE to Program and automate microcontrollers."
 publish_to: 'none'
 version: 0.1.0+1
 
 environment:
-  sdk: ^3.13.0
+  sdk: ^3.14.0
 
 dependencies:
   get_it:
@@ -21,10 +21,10 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  google_fonts: ^8.2.1
-  ffi: ^2.1.3
-  webview_all: ^1.4.6
-  webview_all_linux: ^1.4.6
+  google_fonts: 
+  webview_all: 
+  webview_all_linux: 
+  file_picker: 
 
 dev_dependencies:
   flutter_test:

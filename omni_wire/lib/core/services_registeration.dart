@@ -6,6 +6,8 @@ import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
 import 'package:omni_wire/presentation/viewmodels/app_builder_viewmodel.dart';
 import 'package:omni_wire/services/components/component_service.dart';
 import 'package:omni_wire/services/components/components_service_imp.dart';
+import 'package:omni_wire/services/project/project_servcie.dart';
+import 'package:omni_wire/services/project/project_service_imp.dart';
 import 'package:state_shell/app_shell.dart';
 
 final GetIt serviceContainer = GetIt.instance;
@@ -17,6 +19,9 @@ void registerServices() async {
   serviceContainer.registerLazySingleton<ComponentsService>(
     () => ComponentsServiceImp(),
   );
+  serviceContainer.registerLazySingleton<ProjectServcie>(
+    () => ProjectServiceLinux(),
+  );
   serviceContainer.registerLazySingleton(
     () => AppBuilderViewModel(
       runner: serviceContainer.get(),
@@ -25,7 +30,7 @@ void registerServices() async {
   );
 
   serviceContainer.registerLazySingleton<IdeShellViewmodel>(
-    () => IdeShellViewmodel(),
+    () => IdeShellViewmodel(serviceContainer.get()),
   );
 
   serviceContainer.registerLazySingleton<EmbeddedCodeBuilderViewmodel>(

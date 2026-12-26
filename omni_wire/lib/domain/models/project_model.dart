@@ -46,10 +46,14 @@ class ProjectModel {
             .toList() ??
         [],
     sections:
-        (json['sections'] as List<List<dynamic>>?)
+        (json['sections'] as List<dynamic>?)
             ?.map(
-              (section) => section
-                  .map((codeBlock) => CodeBlockModel.fromJson(codeBlock))
+              (section) => (section as List<dynamic>)
+                  .map(
+                    (codeBlock) => CodeBlockModel.fromJson(
+                      codeBlock as Map<String, dynamic>,
+                    ),
+                  )
                   .toList(),
             )
             .toList() ??

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:state_shell/material.dart';
@@ -25,12 +26,9 @@ class AppPreviewCanvas extends StatefulWidget {
 }
 
 class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
-  final GlobalKey _deviceFrameKey = GlobalKey();
-  final GlobalKey _previewWidgetKey = GlobalKey();
   late final WebViewController _webViewController;
   late final Future<void> _webViewReady;
   String? _webViewError;
-  bool _deviceHovered = false;
   int selectedViewportIndex = 1;
 
   static const _viewports = [
@@ -43,19 +41,19 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
     _PreviewViewport(
       name: 'Phone',
       width: 390,
-      height: 844,
+      height: 800,
       icon: Icons.phone_iphone,
     ),
     _PreviewViewport(
       name: 'Tablet',
       width: 768,
-      height: 1024,
+      height: 800,
       icon: Icons.tablet,
     ),
     _PreviewViewport(
       name: 'Desktop',
       width: 1440,
-      height: 900,
+      height: 800,
       icon: Icons.desktop_windows,
     ),
   ];
@@ -176,26 +174,26 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
     );
   }
 
-  /// constrained: false ensures the device frame holds its exact intrinsic viewport size
-  /// even when the application window is smaller, allowing smooth panning.
   Widget _buildPreviewStage(BuildContext context) {
     final viewport = _viewports[selectedViewportIndex];
 
-    return InteractiveViewer(
-      panEnabled: !_deviceHovered,
-      scaleEnabled:
-          false, // Prevents matrix scaling/transformations to keep Linux WebView visible
-      constrained:
-          false, // Prevents the window size from shrinking or squishing the device frame
-      boundaryMargin: const EdgeInsets.all(double.infinity),
-      child: Padding(
-        padding: const EdgeInsets.all(64),
-        child: SizedBox(
-          width: viewport.width.toDouble(),
-          height: viewport.height.toDouble(),
-          child: _buildDeviceFrame(context, viewport),
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final previewWidth = math
+            .min(viewport.width.toDouble(), constraints.maxWidth)
+            .toDouble();
+        final previewHeight = math
+            .min(viewport.height.toDouble(), constraints.maxHeight)
+            .toDouble();
+
+        return Center(
+          child: SizedBox(
+            width: previewWidth,
+            height: previewHeight,
+            child: _buildDeviceFrame(context, viewport),
+          ),
+        );
+      },
     );
   }
 
@@ -260,39 +258,31 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
     final framePadding = isDesktop ? 8.0 : 10.0;
     const borderWidth = 1.8;
 
-    return MouseRegion(
-      onEnter: (_) => _setDeviceHover(true),
-      onExit: (_) => _setDeviceHover(false),
-      child: Container(
-        key: _deviceFrameKey,
-        padding: EdgeInsets.all(framePadding),
-        decoration: BoxDecoration(
-          color: const Color(
-            0xFF08090C,
-          ), // Solid bezel background matches rounded corners
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(
-            color: EnterpriseColors.textMuted,
-            width: borderWidth,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(90),
-              blurRadius: 24,
-              offset: const Offset(0, 12),
-            ),
-          ],
+    return Container(
+      padding: EdgeInsets.all(framePadding),
+      decoration: BoxDecoration(
+        color: const Color(
+          0xFF08090C,
+        ), // Solid bezel background matches rounded corners
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: EnterpriseColors.textMuted,
+          width: borderWidth,
         ),
-        child: SizedBox.expand(
-          child: MediaQuery(
-            data: MediaQueryData(
-              size: Size(viewport.width.toDouble(), viewport.height.toDouble()),
-            ),
-            child: KeyedSubtree(
-              key: _previewWidgetKey,
-              child: _buildPreviewContent(),
-            ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(90),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
           ),
+        ],
+      ),
+      child: SizedBox.expand(
+        child: MediaQuery(
+          data: MediaQueryData(
+            size: Size(viewport.width.toDouble(), viewport.height.toDouble()),
+          ),
+          child: _buildPreviewContent(),
         ),
       ),
     );
@@ -377,15 +367,6 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
       unawaited(_loadPreview(url));
     }
     unawaited(widget.onReload());
-  }
-
-  void _setDeviceHover(bool isHovering) {
-    if (_deviceHovered == isHovering) {
-      return;
-    }
-    setState(() {
-      _deviceHovered = isHovering;
-    });
   }
 }
 

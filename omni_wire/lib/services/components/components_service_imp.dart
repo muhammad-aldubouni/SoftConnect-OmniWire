@@ -10,7 +10,7 @@ class ComponentsServiceImp implements ComponentsService {
   String componentPath =
       "/home/muhammad/Documents/SoftConnect-OmniWire/components/";
 
-  List<Map<String, dynamic>> fetchComponents() {
+  List<Map<String, dynamic>> _fetchComponents() {
     List<Map<String, dynamic>> components = [];
     var componentFiles = Directory(componentPath);
     componentFiles.listSync().forEach((file) {
@@ -20,7 +20,6 @@ class ComponentsServiceImp implements ComponentsService {
         );
       }
     });
-
     return components;
   }
 
@@ -29,7 +28,7 @@ class ComponentsServiceImp implements ComponentsService {
     List<Component> components = [];
 
     try {
-      fetchComponents().forEach((e) {
+      _fetchComponents().forEach((e) {
         components.add(ComponentModel.fromJson(e).toEntity());
       });
       return Result(components, false, "");

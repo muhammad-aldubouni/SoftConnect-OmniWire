@@ -1,5 +1,6 @@
 import "package:omni_wire/core/themeing/themes.dart";
 import "package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart";
+import "package:omni_wire/presentation/widgets/project_widget.dart";
 import "package:state_shell/material.dart";
 import "package:google_fonts/google_fonts.dart";
 import "package:state_shell/state_shell.dart";
@@ -69,8 +70,7 @@ Widget buildCanvasHeader(IdeShellViewmodel vm) {
           ),
         ),
         const SizedBox(width: 8),
-
-        // Top Header Action Buttons
+        ProjectWidget(vm: vm),
       ],
     ),
   );

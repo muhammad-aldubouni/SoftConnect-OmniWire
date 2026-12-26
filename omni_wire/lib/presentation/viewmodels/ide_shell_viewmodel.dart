@@ -1,7 +1,36 @@
+import 'package:flutter/foundation.dart';
+import 'package:omni_wire/domain/entities/project.dart';
+import 'package:omni_wire/domain/entities/result.dart';
+import 'package:omni_wire/services/project/project_servcie.dart';
 import 'package:state_shell/state_shell.dart';
 
-class IdeShellViewmodel {
+class IdeShellViewmodel extends ChangeNotifier {
+  IdeShellViewmodel(this.projectService);
+
+  final ProjectServcie projectService;
+
   var tabsState = [false, false, false, false].toNotifier<List<bool>>();
+  Project? currentProject;
+
+  Future<Result<Project>> loadProject() async {
+    final result = await projectService.loadProject();
+    if (result.data != null) {
+      currentProject = result.data;
+      notifyListeners();
+    }
+    return result;
+  }
+
+  Future<Result<Project>> createProject(String name) async {
+    final result = await projectService.createProject(name);
+    if (result.data != null) {
+      currentProject = result.data;
+      notifyListeners();
+    }
+    return result;
+  }
+
+  Result<bool> saveProject() => projectService.saveProject(currentProject);
 
   void viewEmbeddedCodeBuilder() => tabsState.update((value) {
     List<bool> newList = List.from(value.map((ele) => ele = false).toList());
