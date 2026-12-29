@@ -4,6 +4,8 @@ import 'package:omni_wire/presentation/viewmodels/embedded_code_builder_viewmode
 import 'package:get_it/get_it.dart';
 import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
 import 'package:omni_wire/presentation/viewmodels/app_builder_viewmodel.dart';
+import 'package:omni_wire/services/code_generator/code_generator_service.dart';
+import 'package:omni_wire/services/code_generator/code_generator_service_imp.dart';
 import 'package:omni_wire/services/components/component_service.dart';
 import 'package:omni_wire/services/components/components_service_imp.dart';
 import 'package:omni_wire/services/project/project_servcie.dart';
@@ -18,6 +20,9 @@ void registerServices() async {
   serviceContainer.registerLazySingleton(AppPreviewProjectConfig.new);
   serviceContainer.registerLazySingleton<ComponentsService>(
     () => ComponentsServiceImp(),
+  );
+  serviceContainer.registerLazySingleton<CodeGeneratorService>(
+    () => CodeGeneratorServiceImp(),
   );
   serviceContainer.registerLazySingleton<ProjectServcie>(
     () => ProjectServiceLinux(),

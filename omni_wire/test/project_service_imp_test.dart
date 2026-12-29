@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/services/project/project_service_imp.dart';
 
 void main() {
@@ -23,7 +24,7 @@ void main() {
   });
 
   test('creates a project that can be loaded and saved', () async {
-    final createResult = await projectService.createProject('example');
+    final createResult = await projectService.createProject('example', Board.arduinoUno);
     final statePath = File(
       '${temporaryDirectory.path}${Platform.pathSeparator}'
       'example${Platform.pathSeparator}state',
@@ -43,6 +44,7 @@ void main() {
     ).loadProject();
     expect(loadResult.error, isFalse);
     expect(loadResult.data?.name, 'example');
+    expect(loadResult.data?.board, Board.arduinoUno);
     expect(
       loadResult.data?.path,
       Directory('${temporaryDirectory.path}${Platform.pathSeparator}example')
@@ -51,14 +53,14 @@ void main() {
   });
 
   test('does not replace an existing project', () async {
-    final firstResult = await projectService.createProject('example');
+    final firstResult = await projectService.createProject('example', Board.arduinoUno);
     final statePath = File(
       '${temporaryDirectory.path}${Platform.pathSeparator}'
       'example${Platform.pathSeparator}state',
     );
     statePath.writeAsStringSync('keep existing data');
 
-    final secondResult = await projectService.createProject('example');
+    final secondResult = await projectService.createProject('example', Board.arduinoUno);
 
     expect(firstResult.error, isFalse);
     expect(secondResult.error, isTrue);
@@ -66,7 +68,7 @@ void main() {
   });
 
   test('rejects project names that are not directory names', () async {
-    final result = await projectService.createProject('../outside');
+    final result = await projectService.createProject('../outside', Board.arduinoUno);
 
     expect(result.error, isTrue);
     expect(result.data, isNull);

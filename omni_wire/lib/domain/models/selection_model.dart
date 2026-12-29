@@ -1,3 +1,4 @@
+import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/entities/selection.dart';
 
 class SelectionModel {
@@ -7,6 +8,7 @@ class SelectionModel {
   final String? range;
   final List<(String, String)>? items;
   final String value;
+  final Map<Board, List<(String, String)>> boardItems;
 
   SelectionModel({
     required this.name,
@@ -15,6 +17,7 @@ class SelectionModel {
     required this.range,
     required this.items,
     required this.value,
+    this.boardItems = const {},
   });
 
   static SelectionModel fromJson(Map<String, dynamic> json) => SelectionModel(
@@ -22,19 +25,35 @@ class SelectionModel {
     replace: json['replace'] as String,
     inputType: json['input_type'] as String,
     range: json['range'] as String?,
-    items: (json['items'] as List<dynamic>?)?.map((entry) {
-      final list = entry as List<dynamic>;
-      return (list[0] as String, list[1] as String);
-    }).toList(),
+    items: _itemsFromJson(json['items']),
+    boardItems:
+        (json['board_items'] as Map<String, dynamic>?)?.map(
+          (board, items) =>
+              MapEntry(Board.values.byName(board), _itemsFromJson(items)!),
+        ) ??
+        {},
     value: json["value"] as String,
   );
+
+  static List<(String, String)>? _itemsFromJson(Object? items) =>
+      (items as List<dynamic>?)?.map((entry) {
+        final list = entry as List<dynamic>;
+        return (list[0] as String, list[1] as String);
+      }).toList();
+
+  static List<List<String>>? _itemsToJson(List<(String, String)>? items) =>
+      items?.map((entry) => [entry.$1, entry.$2]).toList();
 
   Map<String, dynamic> toJson() => {
     'name': name,
     'replace': replace,
     'input_type': inputType,
     'range': range,
-    'items': items?.map((entry) => [entry.$1, entry.$2]).toList(),
+    'items': _itemsToJson(items),
+    if (boardItems.isNotEmpty)
+      'board_items': boardItems.map(
+        (board, items) => MapEntry(board.name, _itemsToJson(items)),
+      ),
     'value': value,
   };
 
@@ -45,6 +64,7 @@ class SelectionModel {
     range: range,
     items: items,
     value: value,
+    boardItems: boardItems,
   );
 
   factory SelectionModel.fromEntity(Selection selection) => SelectionModel(
@@ -54,5 +74,6 @@ class SelectionModel {
     range: selection.range,
     items: selection.items,
     value: selection.value,
+    boardItems: selection.boardItems,
   );
 }

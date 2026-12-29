@@ -1,8 +1,9 @@
+import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/entities/project.dart';
 import 'package:omni_wire/domain/entities/result.dart';
 
 abstract interface class ProjectServcie {
   Result<bool> saveProject(Project? project);
   Future<Result<Project>> loadProject();
-  Future<Result<Project>> createProject(String name);
+  Future<Result<Project>> createProject(String name, Board board);
 }

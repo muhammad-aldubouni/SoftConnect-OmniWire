@@ -1,9 +1,29 @@
 {
 	"component_name": "servo",
-	"libraries": [],
-	"includes": [
-		"#include<ESP32Servo>"
-	],
+	"boards": {
+		"esp32": {
+			"libraries": [
+				{
+					"name": "ESP32Servo",
+					"url": "https://github.com/madhephaestus/ESP32Servo"
+				}
+			],
+			"includes": [
+				"#include <ESP32Servo.h>"
+			]
+		},
+		"arduinoUno": {
+			"libraries": [
+				{
+					"name": "Servo",
+					"url": "https://github.com/arduino-libraries/Servo"
+				}
+			],
+			"includes": [
+				"#include <Servo.h>"
+			]
+		}
+	},
 	"globals": [
 		{
 			"name": "Servo_<id> Object Setup",
@@ -24,17 +44,118 @@
 				"replace": "$set1_<id>",
 				"input_type": "range",
 				"range": "selection",
-				"items": [
-					[
-						"1",
-						"safe to use"
+				"value": "",
+				"items": [],
+				"board_items": {
+					"esp32": [
+						[
+							"13",
+							"safe to use"
+						],
+						[
+							"14",
+							"safe to use"
+						],
+						[
+							"16",
+							"safe to use"
+						],
+						[
+							"17",
+							"safe to use"
+						],
+						[
+							"18",
+							"safe to use"
+						],
+						[
+							"19",
+							"safe to use"
+						],
+						[
+							"21",
+							"safe to use"
+						],
+						[
+							"22",
+							"safe to use"
+						],
+						[
+							"23",
+							"safe to use"
+						],
+						[
+							"25",
+							"safe to use"
+						],
+						[
+							"26",
+							"safe to use"
+						],
+						[
+							"27",
+							"safe to use"
+						],
+						[
+							"32",
+							"safe to use"
+						],
+						[
+							"33",
+							"safe to use"
+						]
 					],
-					[
-						"2",
-						"safe to use"
+					"arduinoUno": [
+						[
+							"2",
+							"safe to use"
+						],
+						[
+							"3",
+							"safe to use"
+						],
+						[
+							"4",
+							"safe to use"
+						],
+						[
+							"5",
+							"safe to use"
+						],
+						[
+							"6",
+							"safe to use"
+						],
+						[
+							"7",
+							"safe to use"
+						],
+						[
+							"8",
+							"safe to use"
+						],
+						[
+							"9",
+							"safe to use"
+						],
+						[
+							"10",
+							"safe to use"
+						],
+						[
+							"11",
+							"safe to use"
+						],
+						[
+							"12",
+							"safe to use"
+						],
+						[
+							"13",
+							"safe to use"
+						]
 					]
-				],
-				"value": ""
+				}
 			}
 		]
 	},
@@ -49,7 +170,7 @@
 					"name": "Rotation Angle",
 					"replace": "$act1_<id>",
 					"input_type": "range",
-					"range": "0:360",
+					"range": "0:180",
 					"items": [],
 					"value": ""
 				}
@@ -67,7 +188,7 @@
 					"name": "Rotation Angle",
 					"replace": "$trg1_<id>",
 					"input_type": "range",
-					"range": "0:360",
+					"range": "0:180",
 					"items": [],
 					"value": ""
 				}

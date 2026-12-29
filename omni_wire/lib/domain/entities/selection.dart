@@ -1,3 +1,4 @@
+import 'package:omni_wire/core/enums/board.dart';
 class Selection {
   final String name;
   final String replace;
@@ -6,6 +7,9 @@ class Selection {
   String value;
   final List<(String, String)>? items;
 
+  /// Choices for boards that differ from [items], such as pins.
+  final Map<Board, List<(String, String)>> boardItems;
+
   Selection({
     required this.name,
     required this.replace,
@@ -13,7 +17,10 @@ class Selection {
     required this.range,
     required this.items,
     required this.value,
+    this.boardItems = const {},
   });
+
+  List<(String, String)>? itemsFor(Board board) => boardItems[board] ?? items;
 
   Selection getCopy(String id) => Selection(
     name: name.replaceAll('<id>', id),
@@ -21,6 +28,7 @@ class Selection {
     inputType: inputType,
     range: range,
     items: items,
+    boardItems: boardItems,
     value: value,
   );
 }

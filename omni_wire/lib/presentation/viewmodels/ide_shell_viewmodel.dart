@@ -1,3 +1,4 @@
+import 'package:omni_wire/core/enums/board.dart';
 import 'package:flutter/foundation.dart';
 import 'package:omni_wire/domain/entities/project.dart';
 import 'package:omni_wire/domain/entities/result.dart';
@@ -21,8 +22,8 @@ class IdeShellViewmodel extends ChangeNotifier {
     return result;
   }
 
-  Future<Result<Project>> createProject(String name) async {
-    final result = await projectService.createProject(name);
+  Future<Result<Project>> createProject(String name, Board board) async {
+    final result = await projectService.createProject(name, board);
     if (result.data != null) {
       currentProject = result.data;
       notifyListeners();

@@ -1,3 +1,4 @@
+import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/entities/code_block.dart';
 import 'package:omni_wire/domain/entities/component.dart';
 import 'package:omni_wire/domain/entities/workflow.dart';
@@ -5,6 +6,7 @@ import 'package:omni_wire/domain/entities/workflow.dart';
 class Project {
   final String name;
   final String path;
+  final Board board;
   final List<Component> components;
   final List<Workflow> workflows;
   final List<CodeBlock> controls;
@@ -13,6 +15,7 @@ class Project {
   Project({
     required this.name,
     required this.path,
+    required this.board,
     required this.components,
     required this.workflows,
     required this.controls,
@@ -24,10 +27,12 @@ class Project {
     required String path,
     required List<Component> components,
     required List<Workflow> workflows,
+    Board? board,
   }) {
     return Project(
       name: name,
       path: path,
+      board: board ?? this.board,
       components: components,
       workflows: workflows,
       controls: controls,

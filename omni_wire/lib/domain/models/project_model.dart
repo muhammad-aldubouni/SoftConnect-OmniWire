@@ -1,3 +1,4 @@
+import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/models/code_block_model.dart';
 import 'package:omni_wire/domain/models/component_model.dart';
 import 'package:omni_wire/domain/models/workflow_model.dart';
@@ -7,6 +8,7 @@ import 'package:omni_wire/domain/entities/code_block.dart';
 class ProjectModel {
   final String name;
   final String path;
+  final Board board;
   final List<ComponentModel> components;
   final List<WorkflowModel> workflows;
   final List<CodeBlockModel> controls;
@@ -15,6 +17,7 @@ class ProjectModel {
   ProjectModel({
     required this.name,
     required this.path,
+    required this.board,
     required this.components,
     required this.workflows,
     required this.controls,
@@ -24,6 +27,8 @@ class ProjectModel {
   static ProjectModel fromJson(Map<String, dynamic> json) => ProjectModel(
     name: json['name'] as String,
     path: json['path'] as String,
+    // Projects saved before boards existed were ESP32 only.
+    board: Board.values.byName(json['board'] as String? ?? 'esp32'),
     components:
         (json['components'] as List<dynamic>?)
             ?.map(
@@ -63,6 +68,7 @@ class ProjectModel {
   static ProjectModel fromEntity(Project project) => ProjectModel(
     name: project.name,
     path: project.path,
+    board: project.board,
     components: project.components
         .map((component) => ComponentModel.fromEntity(component))
         .toList(),
@@ -74,8 +80,9 @@ class ProjectModel {
         .toList(),
     sections: List<List<CodeBlockModel>>.from(
       project.sections.map(
-        (section) =>
-            section.map((codeBlock) => CodeBlockModel.fromEntity(codeBlock)),
+        (section) => section
+            .map((codeBlock) => CodeBlockModel.fromEntity(codeBlock))
+            .toList(),
       ),
     ),
   );
@@ -83,6 +90,7 @@ class ProjectModel {
   Map<String, dynamic> toJson() => {
     'name': name,
     'path': path,
+    'board': board.name,
     'components': components.map((component) => component.toJson()).toList(),
     'workflows': workflows.map((workflow) => workflow.toJson()).toList(),
     'controls': controls.map((control) => control.toJson()).toList(),
@@ -97,6 +105,7 @@ class ProjectModel {
   Project toEntity() => Project(
     name: name,
     path: path,
+    board: board,
     components: components.map((component) => component.toEntity()).toList(),
     workflows: workflows.map((workflow) => workflow.toEntity()).toList(),
     controls: controls.map((control) => control.toEntity()).toList(),

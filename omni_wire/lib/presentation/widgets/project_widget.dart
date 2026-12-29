@@ -1,3 +1,4 @@
+import 'package:omni_wire/core/enums/board.dart';
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -129,9 +130,9 @@ class ProjectWidget extends StatelessWidget {
     var succeeded = false;
     switch (action) {
       case _ProjectMenuAction.create:
-        final name = await _showCreateProjectDialog(context);
-        if (name == null || !context.mounted) return;
-        final result = await vm.createProject(name);
+        final project = await _showCreateProjectDialog(context);
+        if (project == null || !context.mounted) return;
+        final result = await vm.createProject(project.name, project.board);
         if (result.error) {
           message = result.errorMessage;
         } else if (result.data != null) {
@@ -170,8 +171,8 @@ class ProjectWidget extends StatelessWidget {
     }
   }
 
-  Future<String?> _showCreateProjectDialog(BuildContext context) {
-    return showDialog<String>(
+  Future<_NewProject?> _showCreateProjectDialog(BuildContext context) {
+    return showDialog<_NewProject>(
       context: context,
       builder: (_) => const _CreateProjectDialog(),
     );
@@ -188,6 +189,7 @@ class _CreateProjectDialog extends StatefulWidget {
 class _CreateProjectDialogState extends State<_CreateProjectDialog> {
   final TextEditingController _nameController = TextEditingController();
   String? _validationMessage;
+  Board _board = Board.values.first;
 
   @override
   void dispose() {
@@ -240,6 +242,24 @@ class _CreateProjectDialogState extends State<_CreateProjectDialog> {
                 ),
                 onSubmitted: (_) => _submit(),
               ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<Board>(
+                initialValue: _board,
+                dropdownColor: EnterpriseColors.surface,
+                style: GoogleFonts.jetBrainsMono(
+                  color: EnterpriseColors.textPrimary,
+                  fontSize: 12,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'Board',
+                  labelStyle: TextStyle(color: EnterpriseColors.textMuted),
+                ),
+                items: [
+                  for (final board in Board.values)
+                    DropdownMenuItem(value: board, child: Text(board.label)),
+                ],
+                onChanged: (board) => _board = board ?? _board,
+              ),
               if (_validationMessage != null) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -270,8 +290,10 @@ class _CreateProjectDialogState extends State<_CreateProjectDialog> {
       });
       return;
     }
-    Navigator.of(context).pop(name);
+    Navigator.of(context).pop((name: name, board: _board));
   }
 }
 
 enum _ProjectMenuAction { create, open, save }
+
+typedef _NewProject = ({String name, Board board});

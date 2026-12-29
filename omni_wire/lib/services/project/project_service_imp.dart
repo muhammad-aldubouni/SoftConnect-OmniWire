@@ -1,3 +1,4 @@
+import 'package:omni_wire/core/enums/board.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -38,7 +39,7 @@ class ProjectServiceLinux implements ProjectServcie {
   }
 
   @override
-  Future<Result<Project>> createProject(String name) async {
+  Future<Result<Project>> createProject(String name, Board board) async {
     try {
       final parentDirectory = await _pathPicker.pickProjectDirectory();
       if (parentDirectory == null) return const Result(null, false, '');
@@ -70,6 +71,7 @@ class ProjectServiceLinux implements ProjectServcie {
       final project = Project(
         name: name,
         path: projectDirectory.path,
+        board: board,
         components: [],
         workflows: [],
         controls: [],
