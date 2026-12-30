@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:state_shell/material.dart';
 import 'package:omni_wire/core/services_registeration.dart';
 import 'package:omni_wire/core/themeing/themes.dart';
@@ -30,6 +31,21 @@ class _AppBuilderState extends State<AppBuilder> {
     shell.addListener(_start);
     // After this frame: start() notifies, and the progress bar listens.
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  bool _hidden = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Back on this tab: a preview that failed or stopped gets another try.
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible && _hidden) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _start();
+      });
+    }
+    _hidden = !visible;
   }
 
   void _start() {

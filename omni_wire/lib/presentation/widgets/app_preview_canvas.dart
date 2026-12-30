@@ -87,6 +87,8 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
     // A pinch made before this opened can leave an update waiting; skip it.
     var started = false;
     _nativePinch.setMethodCallHandler((call) async {
+      // Kept alive behind other tabs, where a pinch is not meant for it.
+      if (!mounted || !TickerMode.valuesOf(context).enabled) return;
       final scale = call.arguments as double;
       if (call.method == 'start') {
         started = true;

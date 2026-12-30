@@ -1,3 +1,5 @@
+import 'package:omni_wire/services/project/project_servcie.dart';
+
 import 'dart:async';
 import 'dart:ui' show AppExitResponse;
 
@@ -31,6 +33,8 @@ class IDEShell extends StatefulWidget {
 class _IDEShellState extends State<IDEShell> {
   late final IdeShellViewmodel vm;
   late final AppLifecycleListener _lifecycle;
+  bool _appKept = false;
+  String? _appProject;
 
   @override
   void initState() {
@@ -73,22 +77,8 @@ class _IDEShellState extends State<IDEShell> {
                 firmware: serviceContainer.get(),
                 preview: serviceContainer.get(),
               ),
-              Observer(
-                notifier: vm.tabsState,
-                builder: () {
-                  if (vm.tabsState.data[0]) {
-                    return EmbeddedCodeBuilder();
-                  } else if (vm.tabsState.data[1]) {
-                    return AppBuilder();
-                  } else if (vm.tabsState.data[2]) {
-                    return Connection();
-                  } else if (vm.tabsState.data[3]) {
-                    return Firmware();
-                  } else if (vm.tabsState.data[4]) {
-                    return Broker();
-                  }
-                  return Expanded(child: _startScreen());
-                },
+              Expanded(
+                child: Observer(notifier: vm.tabsState, builder: _body),
               ),
             ],
           ),
@@ -107,6 +97,42 @@ class _IDEShellState extends State<IDEShell> {
     );
   }
 
+  /// App Builder, once opened, stays alive behind the other tabs: its preview
+  /// keeps the page, scroll position and zoom. Another project drops it.
+  Widget _body() {
+    final showApp = vm.tabsState.data[1];
+    final project = serviceContainer.get<ProjectServcie>().projectDirectory;
+    if (showApp) {
+      _appKept = true;
+      _appProject = project;
+    } else if (project != _appProject) {
+      _appKept = false;
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_appKept)
+          Offstage(
+            key: ValueKey(_appProject),
+            offstage: !showApp,
+            child: TickerMode(
+              enabled: showApp,
+              child: Column(children: [AppBuilder()]),
+            ),
+          ),
+        if (!showApp) Column(children: [_tab()]),
+      ],
+    );
+  }
+
+  Widget _tab() {
+    if (vm.tabsState.data[0]) return EmbeddedCodeBuilder();
+    if (vm.tabsState.data[2]) return Connection();
+    if (vm.tabsState.data[3]) return Firmware();
+    if (vm.tabsState.data[4]) return Broker();
+    return Expanded(child: _startScreen());
+  }
+
   Widget _startScreen() => Builder(
     builder: (context) => EmptyState(
       icon: Icons.memory,
@@ -121,9 +147,8 @@ class _IDEShellState extends State<IDEShell> {
           label: const Text('New project'),
         ),
         OutlinedButton.icon(
-          onPressed: () => unawaited(
-            runProjectAction(context, vm, ProjectMenuAction.open),
-          ),
+          onPressed: () =>
+              unawaited(runProjectAction(context, vm, ProjectMenuAction.open)),
           icon: const Icon(Icons.folder_open),
           label: const Text('Open project'),
         ),

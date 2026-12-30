@@ -6,6 +6,7 @@ import 'package:omni_wire/domain/entities/project.dart';
 import 'package:omni_wire/domain/entities/result.dart';
 import 'package:omni_wire/domain/entities/room.dart';
 import 'package:omni_wire/presentation/views/ide_shell.dart';
+import 'package:omni_wire/presentation/widgets/app_preview_canvas.dart';
 import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
 import 'package:omni_wire/services/components/component_service.dart';
 import 'package:omni_wire/services/components/components_service_imp.dart';
@@ -66,8 +67,7 @@ class _AppProjects extends AppProjectServiceImp {
     String appDirectory,
     List<Room> rooms, [
     CodeBlock? appearance,
-  ]) =>
-      const Result(true, false, '');
+  ]) => const Result(true, false, '');
 
   @override
   Future<Result<String>> ensureApp(String projectDirectory) async =>
@@ -131,6 +131,17 @@ void main() {
 
     await tap(find.text('App Builder'));
     expect(find.textContaining('no preview in tests'), findsOneWidget);
+
+    // Leaving the tab and coming back keeps the preview and its zoom.
+    await tap(find.byTooltip('Zoom out'));
+    final preview = tester.state(find.byType(AppPreviewCanvas));
+    final zoom = find.textContaining(RegExp(r'^\d+%$'));
+    final shown = tester.widget<Text>(zoom).data;
+    await tap(find.text('Firmware'));
+    expect(find.byType(AppPreviewCanvas), findsNothing); // hidden
+    await tap(find.text('App Builder'));
+    expect(tester.state(find.byType(AppPreviewCanvas)), same(preview));
+    expect(tester.widget<Text>(zoom).data, shown);
 
     await tap(find.text('Controller Behavior').first);
     for (final (name, pin) in [
