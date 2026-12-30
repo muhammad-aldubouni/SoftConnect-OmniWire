@@ -1,7 +1,13 @@
+import 'package:omni_wire/presentation/viewmodels/broker_viewmodel.dart';
+import 'package:omni_wire/services/broker/broker_service.dart';
+import 'package:omni_wire/services/broker/broker_service_imp.dart';
 import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart';
 import 'package:omni_wire/services/app_previewer/app_preview_runner_service.dart';
 import 'package:omni_wire/presentation/viewmodels/embedded_code_builder_viewmodel.dart';
 import 'package:get_it/get_it.dart';
+import 'package:omni_wire/presentation/viewmodels/connection_viewmodel.dart';
+import 'package:omni_wire/services/connection/connection_service.dart';
+import 'package:omni_wire/services/connection/connection_service_imp.dart';
 import 'package:omni_wire/presentation/viewmodels/designer_viewmodel.dart';
 import 'package:omni_wire/services/app_project/app_project_service.dart';
 import 'package:omni_wire/services/app_project/app_project_service_imp.dart';
@@ -40,6 +46,30 @@ void registerServices() async {
   );
   serviceContainer.registerLazySingleton(
     () => FirmwareViewmodel(
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+    ),
+  );
+  serviceContainer.registerLazySingleton<ConnectionService>(
+    ConnectionServiceImp.new,
+  );
+  serviceContainer.registerLazySingleton(
+    () => ConnectionViewmodel(
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+    ),
+  );
+  serviceContainer.registerLazySingleton<BrokerService>(BrokerServiceImp.new);
+  serviceContainer.registerLazySingleton(
+    () => BrokerViewmodel(
+      serviceContainer.get(),
       serviceContainer.get(),
       serviceContainer.get(),
       serviceContainer.get(),

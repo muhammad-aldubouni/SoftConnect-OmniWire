@@ -4,6 +4,10 @@ import 'dart:ui' show AppExitResponse;
 import 'package:omni_wire/services/app_previewer/app_preview_runner_service.dart';
 
 import 'package:omni_wire/presentation/views/app_builder.dart';
+import 'package:omni_wire/presentation/views/connection.dart';
+import 'package:omni_wire/presentation/views/broker.dart';
+import 'package:omni_wire/services/broker/broker_service.dart';
+import 'package:omni_wire/presentation/viewmodels/broker_viewmodel.dart';
 import 'package:omni_wire/presentation/views/firmware.dart';
 import 'package:omni_wire/core/services_registeration.dart';
 import 'package:omni_wire/core/themeing/themes.dart';
@@ -31,11 +35,14 @@ class _IDEShellState extends State<IDEShell> {
   @override
   void initState() {
     vm = serviceContainer.get();
+    // Made now, so it stops a broker when another project opens.
+    serviceContainer.get<BrokerViewmodel>();
     // A preview server left running keeps the app's port, and with a new port
     // the app forgets its saved login.
     _lifecycle = AppLifecycleListener(
       onExitRequested: () async {
         await serviceContainer.get<AppPreviewRunnerService>().stop();
+        await serviceContainer.get<BrokerService>().stop();
         return AppExitResponse.exit;
       },
     );
@@ -73,8 +80,12 @@ class _IDEShellState extends State<IDEShell> {
                     return EmbeddedCodeBuilder();
                   } else if (vm.tabsState.data[1]) {
                     return AppBuilder();
+                  } else if (vm.tabsState.data[2]) {
+                    return Connection();
                   } else if (vm.tabsState.data[3]) {
                     return Firmware();
+                  } else if (vm.tabsState.data[4]) {
+                    return Broker();
                   }
                   return Expanded(child: _startScreen());
                 },

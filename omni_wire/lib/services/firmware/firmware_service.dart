@@ -6,11 +6,13 @@ abstract interface class FirmwareService {
   Future<Result<List<String>>> ports();
 
   /// Writes the sketch into [projectDirectory] and compiles it.
-  /// With a [port] it also uploads.
+  /// With a [port] it also uploads. [connectionHeader] is needed when the
+  /// sketch goes online.
   Future<Result<bool>> build(
     Project project,
     String projectDirectory, {
     String? port,
+    String? connectionHeader,
     required void Function(String line) onLog,
   });
 }

@@ -23,7 +23,7 @@ class AppProjectServiceImp implements AppProjectService {
     'switch', 'this', 'throw', 'true', 'try', 'var', 'void', 'while', 'with',
     'flutter', 'flutter_test', 'flutter_lints', 'cupertino_icons', 'yaru',
     'material_ui', 'state_shell', 'mqtt_client', 'shared_preferences', 'test',
-    'sketch', 'state', //
+    'sketch', 'state', 'broker', //
   };
 
   /// [name] turned into a valid Dart package name.
@@ -131,6 +131,23 @@ class AppProjectServiceImp implements AppProjectService {
   }
 
   @override
+  Result<String> deviceName(String projectDirectory) {
+    try {
+      final app = findApp(projectDirectory)!;
+      final screen =
+          jsonDecode(File('$app/assets/screen.json').readAsStringSync())
+              as Map<String, dynamic>;
+      return Result(screen['device'] as String, false, '');
+    } catch (_) {
+      return const Result(
+        null,
+        true,
+        'This project has no app yet. Open App Builder once.',
+      );
+    }
+  }
+
+  @override
   Result<List<CodeBlock>> controlTypes(String appDirectory) {
     try {
       final json = File('$appDirectory/assets/control_types.json')
@@ -153,7 +170,11 @@ class AppProjectServiceImp implements AppProjectService {
   }
 
   @override
-  Result<bool> writeScreen(String appDirectory, List<Room> rooms) {
+  Result<bool> writeScreen(
+    String appDirectory,
+    List<Room> rooms, [
+    CodeBlock? appearance,
+  ]) {
     try {
       final file = File('$appDirectory/assets/screen.json');
       // An app made before the designer reads no screen file.
@@ -162,6 +183,11 @@ class AppProjectServiceImp implements AppProjectService {
       final next = jsonEncode({
         // Kept: the broker login is allowed these topics only.
         'device': (jsonDecode(old) as Map<String, dynamic>)['device'],
+        if (appearance != null)
+          'app': {
+            for (final setting in appearance.selections)
+              setting.replace: setting.value,
+          },
         'rooms': [
           for (final room in rooms)
             {

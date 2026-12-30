@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart';
+import 'package:omni_wire/services/app_project/app_project_service_imp.dart';
+import 'package:omni_wire/services/connection/connection_service_imp.dart';
 import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/entities/project.dart';
 import 'package:omni_wire/domain/entities/result.dart';
@@ -36,6 +39,7 @@ class _Firmware implements FirmwareService {
     Project project,
     String projectDirectory, {
     String? port,
+    String? connectionHeader,
     required void Function(String line) onLog,
   }) async {
     for (final line in [
@@ -68,6 +72,8 @@ void main() {
       service,
       projects,
       notices,
+      ConnectionServiceImp(),
+      AppProjectServiceImp(AppPreviewProjectConfig()),
     );
     service.vm = vm;
     await vm.refreshPorts();

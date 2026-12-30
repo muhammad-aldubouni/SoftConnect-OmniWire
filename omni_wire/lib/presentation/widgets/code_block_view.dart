@@ -10,13 +10,23 @@ class CodeBlockView extends StatelessWidget {
   final CodeBlock codeBlock;
   final Board board;
   final void Function(Selection selection, String value) onChanged;
-  final VoidCallback onRemove;
+
+  /// Null for a block that cannot be removed.
+  final VoidCallback? onRemove;
+
+  /// Shown instead of the block's name.
+  final String? title;
+
+  /// App controls (id and label) a number field may follow.
+  final List<(String, String)> sources;
   const CodeBlockView({
     super.key,
     required this.codeBlock,
     required this.board,
     required this.onChanged,
-    required this.onRemove,
+    this.onRemove,
+    this.title,
+    this.sources = const [],
   });
 
   @override
@@ -37,22 +47,23 @@ class CodeBlockView extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  codeBlock.name,
+                  title ?? codeBlock.name,
                   style: GoogleFonts.jetBrainsMono(
                     color: EnterpriseColors.textBright,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: 'Remove',
-                onPressed: onRemove,
-                icon: Icon(
-                  Icons.close,
-                  size: 18,
-                  color: EnterpriseColors.textBright,
+              if (onRemove != null)
+                IconButton(
+                  tooltip: 'Remove',
+                  onPressed: onRemove,
+                  icon: Icon(
+                    Icons.close,
+                    size: 18,
+                    color: EnterpriseColors.textBright,
+                  ),
                 ),
-              ),
             ],
           ),
           for (final selection in codeBlock.selections)
@@ -80,11 +91,41 @@ class CodeBlockView extends StatelessWidget {
       border: const OutlineInputBorder(),
     );
     if (!isChoice) {
+      final numeric = selection.range?.contains(':') ?? false;
+      if (numeric && selection.value.startsWith('@')) {
+        final id = selection.value.substring(1);
+        final label = sources
+            .where((source) => source.$1 == id)
+            .firstOrNull
+            ?.$2;
+        return InputDecorator(
+          decoration: decoration.copyWith(
+            suffixIcon: IconButton(
+              tooltip: 'Type a number instead',
+              icon: const Icon(Icons.link_off, size: 16),
+              onPressed: () => onChanged(selection, ''),
+            ),
+          ),
+          child: Text('value of ${label ?? id}', style: style),
+        );
+      }
       return TextFormField(
         key: ObjectKey(selection),
         initialValue: selection.value,
         style: style,
-        decoration: decoration,
+        decoration: numeric && sources.isNotEmpty
+            ? decoration.copyWith(
+                suffixIcon: PopupMenuButton<String>(
+                  tooltip: 'Use an app control',
+                  icon: const Icon(Icons.link, size: 16),
+                  onSelected: (id) => onChanged(selection, '@$id'),
+                  itemBuilder: (context) => [
+                    for (final (id, label) in sources)
+                      PopupMenuItem(value: id, child: Text(label)),
+                  ],
+                ),
+              )
+            : decoration,
         onChanged: (value) => onChanged(selection, value),
       );
     }

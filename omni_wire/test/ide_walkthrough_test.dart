@@ -17,6 +17,8 @@ import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart
 import 'package:omni_wire/services/app_previewer/app_preview_runner_service.dart';
 import 'package:omni_wire/services/app_project/app_project_service.dart';
 import 'package:omni_wire/services/app_project/app_project_service_imp.dart';
+import 'package:omni_wire/domain/entities/code_block.dart';
+import 'package:omni_wire/domain/entities/selection.dart';
 import 'package:state_shell/material.dart';
 import 'package:webview_all_linux/webview_all_linux.dart';
 
@@ -41,6 +43,7 @@ class _Firmware implements FirmwareService {
     Project project,
     String projectDirectory, {
     String? port,
+    String? connectionHeader,
     required void Function(String line) onLog,
   }) async {
     onLog('uploaded to $port');
@@ -59,7 +62,11 @@ class _AppProjects extends AppProjectServiceImp {
   _AppProjects() : super(AppPreviewProjectConfig());
 
   @override
-  Result<bool> writeScreen(String appDirectory, List<Room> rooms) =>
+  Result<bool> writeScreen(
+    String appDirectory,
+    List<Room> rooms, [
+    CodeBlock? appearance,
+  ]) =>
       const Result(true, false, '');
 
   @override
@@ -161,6 +168,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(sketch, contains('button_1_pin = 0;'));
     expect(sketch, contains('led_2_pin = 2;'));
+    // A control of the app as a condition, and its value in an action.
+    final project = serviceContainer.get<IdeShellViewmodel>().currentProject!;
+    project.sections.add(
+      Room('Hall', [
+        CodeBlock(
+          name: 'slider_1',
+          code: [],
+          selections: [
+            Selection(
+              name: 'Label',
+              replace: 'label',
+              inputType: 'text',
+              range: null,
+              items: const [],
+              value: 'Fan',
+            ),
+          ],
+        ),
+      ]),
+    );
+    await tap(find.text('Controller Behavior').first);
+    await tap(find.text('Add Condition').last);
+    await tap(find.text('Fan changes').last);
+    await tap(find.text('Add Action'));
+    await tap(find.text('Set led_2 brightness').last);
+    await tap(find.byTooltip('Use an app control'));
+    await tap(find.text('Fan').last);
+    expect(find.text('value of Fan'), findsOneWidget);
+
+    // The project's own broker, saved in its folder.
+    await tap(find.text('Broker'));
+    expect(find.text('Stopped'), findsOneWidget);
+    await tap(find.text('Save'));
+    expect(
+      File('${temporary.path}/trial/broker/broker.json').existsSync(),
+      isTrue,
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // Then where the board connects.
+    await tap(find.text('Connection'));
+    Future<void> type(String label, String text) async {
+      final field = find.widgetWithText(TextField, label);
+      await tester.ensureVisible(field);
+      await tester.enterText(field, text);
+      // The focused field scrolls to itself; let that happen before tapping.
+      await tester.pumpAndSettle();
+    }
+
+    await type('Wi-Fi name', 'home');
+    await type('Server', '192.168.1.10');
+    await type('Board username', 'board');
+    await type('Board password', 'secret');
+    await tap(find.text('Save'));
+    expect(find.text('Connection saved.'), findsOneWidget);
+    expect(
+      File('${temporary.path}/trial/connection.json').readAsStringSync(),
+      contains('"host":"192.168.1.10"'),
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
     final out = Platform.environment['SKETCH_DIR'];
     if (out != null) {
       Directory('$out/trial_esp32').createSync(recursive: true);

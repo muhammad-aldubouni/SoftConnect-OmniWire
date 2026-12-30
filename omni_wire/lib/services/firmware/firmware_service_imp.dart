@@ -41,6 +41,7 @@ class FirmwareServiceImp implements FirmwareService {
     Project project,
     String projectDirectory, {
     String? port,
+    String? connectionHeader,
     required void Function(String line) onLog,
   }) async {
     final sketch = generator.generate(project);
@@ -51,8 +52,15 @@ class FirmwareServiceImp implements FirmwareService {
       final folder = Directory('$projectDirectory/sketch')
         ..createSync(recursive: true);
       File('${folder.path}/sketch.ino').writeAsStringSync(sketch.data!);
+      // Apart from the sketch, which the IDE shows: it holds the passwords.
+      final header = File('${folder.path}/connection.h');
+      if (connectionHeader != null) {
+        header.writeAsStringSync(connectionHeader);
+      } else if (header.existsSync()) {
+        header.deleteSync();
+      }
 
-      await _installLibraries(project, onLog);
+      await _installLibraries(project, generator.usesApp(project), onLog);
       await _run([
         'compile',
         '--fqbn',
@@ -68,9 +76,11 @@ class FirmwareServiceImp implements FirmwareService {
 
   Future<void> _installLibraries(
     Project project,
+    bool online,
     void Function(String line) onLog,
   ) async {
     final needed = {
+      if (online) 'PubSubClient': 'https://github.com/knolleary/pubsubclient',
       for (final component in project.components)
         for (final library in component.boards[project.board]!.libraries)
           library.name: library.url,

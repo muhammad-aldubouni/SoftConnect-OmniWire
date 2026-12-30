@@ -23,7 +23,11 @@ class Project {
     required this.workflows,
     required this.controls,
     required this.sections,
+    this.appearance,
   });
+
+  /// The app's title, top card and layout; null until they can be edited.
+  CodeBlock? appearance;
 
   Project copyWith({
     required String name,
@@ -40,6 +44,7 @@ class Project {
       workflows: workflows,
       controls: controls,
       sections: sections,
+      appearance: appearance,
     );
   }
 }

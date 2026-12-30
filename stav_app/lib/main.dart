@@ -137,8 +137,9 @@ class HomePage extends StatelessWidget {
                 ),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.auto_awesome_mosaic_rounded,
+              child: Icon(
+                controlIcons[screen.app['icon']] ??
+                    Icons.auto_awesome_mosaic_rounded,
                 color: Colors.white,
                 size: 20,
               ),
@@ -148,7 +149,7 @@ class HomePage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  screen.device,
+                  screen.setting('title', screen.device),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight
@@ -184,18 +185,36 @@ class HomePage extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(18.0),
           children: [
-            SystemOverviewCard(
-              badge: broker.status.name.toUpperCase(),
-              title: room?.name ?? 'No rooms yet',
-              detail:
-                  broker.error ??
-                  switch (broker.status) {
-                    BrokerStatus.online => 'Connected to the broker',
-                    BrokerStatus.connecting => 'Connecting…',
-                    BrokerStatus.offline => 'Not connected',
-                  },
-            ),
-            const SizedBox(height: 18),
+            if (screen.app['card'] != 'no') ...[
+              SystemOverviewCard(
+                heading: screen.setting('heading', 'SYSTEM OVERVIEW'),
+                icon:
+                    controlIcons[screen.app['cardIcon']] ??
+                    Icons.wb_sunny_outlined,
+                badge: broker.status.name.toUpperCase(),
+                title: screen.setting(
+                  'cardTitle',
+                  room?.name ?? 'No rooms yet',
+                ),
+                detail:
+                    broker.error ??
+                    screen.setting('cardText', switch (broker.status) {
+                      BrokerStatus.online => 'Connected to the broker',
+                      BrokerStatus.connecting => 'Connecting…',
+                      BrokerStatus.offline => 'Not connected',
+                    }),
+              ),
+              const SizedBox(height: 18),
+            ] else if (broker.error != null) ...[
+              // Without the card, a failed connection still has to be seen.
+              Text(
+                broker.error!,
+                style: TextStyle(
+                  color: GradientHomeTheme.getTextSecondary(context),
+                ),
+              ),
+              const SizedBox(height: 18),
+            ],
             TabsSelector(
               rooms: [for (final room in screen.rooms) room.name],
               selectedIndex: selectedRoom,
@@ -203,7 +222,7 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             GridView.extent(
-              maxCrossAxisExtent: 530,
+              maxCrossAxisExtent: screen.app['size'] == 'compact' ? 220 : 530,
               mainAxisExtent: 200,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),

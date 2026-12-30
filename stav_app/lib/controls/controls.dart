@@ -12,6 +12,18 @@ const controlIcons = {
   'power': Icons.power_settings_new,
   'lock': Icons.lock_outline,
   'window': Icons.window_outlined,
+  'heat': Icons.thermostat,
+  'water': Icons.water_drop_outlined,
+  'tv': Icons.tv,
+  'music': Icons.music_note_outlined,
+  'door': Icons.door_front_door_outlined,
+  'garage': Icons.garage_outlined,
+  'bed': Icons.bed_outlined,
+  'kitchen': Icons.kitchen_outlined,
+  'camera': Icons.videocam_outlined,
+  'bell': Icons.notifications_outlined,
+  'home': Icons.home_outlined,
+  'sun': Icons.wb_sunny_outlined,
 };
 
 /// Draws one control from screen.json and sends what the user does with it.
@@ -33,8 +45,32 @@ class _ControlCardState extends State<ControlCard> {
   bool _pressed = false;
   Timer? _release;
 
+  /// A hold control is being pressed.
+  bool _held = false;
+
+  void _hold(bool held) {
+    if (held == _held) return;
+    _held = held;
+    final control = widget.control;
+    widget.broker.send(
+      control.id,
+      held ? control.text('on', '1') : control.text('off', '0'),
+      // Not retained: a board that restarts must not think it is still held.
+      retain: false,
+    );
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    // Leaving the room while pressing must still release.
+    if (_held) {
+      widget.broker.send(
+        widget.control.id,
+        widget.control.text('off', '0'),
+        retain: false,
+      );
+    }
     _release?.cancel();
     super.dispose();
   }
@@ -110,10 +146,142 @@ class _ControlCardState extends State<ControlCard> {
             setState(() => _pressed = true);
           },
         );
+      case 'stepper':
+        final min = control.number('min', 0);
+        var max = control.number('max', 100);
+        if (max <= min) max = min + 1;
+        var step = control.number('step', 1);
+        if (step <= 0) step = 1;
+        final current = (double.tryParse(value ?? '') ?? min).clamp(min, max);
+        void set(double next) => broker.send(
+          control.id,
+          _format(next.clamp(min, max)),
+          retain: true,
+        );
+        return _tile(control.label, icon, [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton.filledTonal(
+                tooltip: 'Less',
+                onPressed: () => set(current - step),
+                icon: const Icon(Icons.remove),
+              ),
+              // Shrinks rather than overflows in a narrow card.
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _format(current),
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: GradientHomeTheme.getTextPrimary(context),
+                    ),
+                  ),
+                ),
+              ),
+              IconButton.filledTonal(
+                tooltip: 'More',
+                onPressed: () => set(current + step),
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+        ]);
+      case 'choice':
+        return _tile(control.label, icon, [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var i = 1; i <= 4; i++)
+                if (control.text('option$i', '') case final option
+                    when option.isNotEmpty)
+                  ChoiceChip(
+                    label: Text(option),
+                    selected: value == option,
+                    onSelected: (_) =>
+                        broker.send(control.id, option, retain: true),
+                  ),
+            ],
+          ),
+        ]);
+      case 'hold':
+        return Listener(
+          onPointerDown: (_) => _hold(true),
+          onPointerUp: (_) => _hold(false),
+          onPointerCancel: (_) => _hold(false),
+          child: GradientHomeCard(
+            gradientColors: _held
+                ? GradientHomeTheme.getActiveGlowGradient(context)
+                : null,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 8,
+              children: [
+                Icon(icon, size: 36, color: const Color(0xFF8B5CF6)),
+                Text(
+                  control.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: GradientHomeTheme.getTextPrimary(context),
+                  ),
+                ),
+                Text(
+                  _held ? 'Holding' : 'Press and hold',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: GradientHomeTheme.getTextSecondary(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
       default:
         return Text('Unknown control type: ${control.type}');
     }
   }
+
+  /// A card with the control's name, and [body] under it.
+  Widget _tile(String label, IconData icon, List<Widget> body) =>
+      GradientHomeCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            Row(
+              spacing: 8,
+              children: [
+                Icon(icon, size: 24, color: const Color(0xFF8B5CF6)),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: GradientHomeTheme.getTextPrimary(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            // Scrolls when the choices do not fit a small card.
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: body,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 
   String _format(double value) => value == value.roundToDouble()
       ? value.round().toString()

@@ -22,7 +22,10 @@ class ProjectModel {
     required this.workflows,
     required this.controls,
     required this.sections,
+    this.appearance,
   });
+
+  final CodeBlockModel? appearance;
 
   static ProjectModel fromJson(Map<String, dynamic> json) => ProjectModel(
     name: json['name'] as String,
@@ -50,6 +53,9 @@ class ProjectModel {
             )
             .toList() ??
         [],
+    appearance: json['appearance'] == null
+        ? null
+        : CodeBlockModel.fromJson(json['appearance'] as Map<String, dynamic>),
     sections: [
       for (final (index, room)
           in (json['sections'] as List<dynamic>? ?? []).indexed)
@@ -71,6 +77,9 @@ class ProjectModel {
         .map((control) => CodeBlockModel.fromEntity(control))
         .toList(),
     sections: project.sections.map(RoomModel.fromEntity).toList(),
+    appearance: project.appearance == null
+        ? null
+        : CodeBlockModel.fromEntity(project.appearance!),
   );
 
   Map<String, dynamic> toJson() => {
@@ -81,6 +90,7 @@ class ProjectModel {
     'workflows': workflows.map((workflow) => workflow.toJson()).toList(),
     'controls': controls.map((control) => control.toJson()).toList(),
     'sections': sections.map((room) => room.toJson()).toList(),
+    if (appearance != null) 'appearance': appearance!.toJson(),
   };
 
   Project toEntity() => Project(
@@ -91,5 +101,6 @@ class ProjectModel {
     workflows: workflows.map((workflow) => workflow.toEntity()).toList(),
     controls: controls.map((control) => control.toEntity()).toList(),
     sections: sections.map((room) => room.toEntity()).toList(),
+    appearance: appearance?.toEntity(),
   );
 }

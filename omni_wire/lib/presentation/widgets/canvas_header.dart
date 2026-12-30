@@ -50,6 +50,18 @@ Widget buildCanvasHeader(BuildContext context, IdeShellViewmodel vm) {
                     vm.viewAppBuilder,
                   ),
                   _tab(
+                    'Broker',
+                    Icons.dns_outlined,
+                    vm.tabsState.data[4],
+                    vm.viewBroker,
+                  ),
+                  _tab(
+                    'Connection',
+                    Icons.wifi,
+                    vm.tabsState.data[2],
+                    vm.viewConnection,
+                  ),
+                  _tab(
                     'Firmware',
                     Icons.memory,
                     vm.tabsState.data[3],

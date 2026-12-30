@@ -90,6 +90,56 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  for (final size in ['wide', 'compact']) {
+    testWidgets('new controls and app settings, $size', (tester) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final broker = _Broker();
+      final screen = Screen.parse('''
+{"device": "demo",
+ "app": {"title": "My Home", "heading": "HELLO", "cardText": "Welcome",
+         "size": "$size"},
+ "rooms": [{"name": "Hall", "controls": [
+  {"id": "stepper_1", "type": "stepper", "min": "16", "max": "30", "step": "2"},
+  {"id": "choice_2", "type": "choice", "option1": "Off", "option2": "Low",
+   "option3": "High", "option4": ""},
+  {"id": "hold_3", "type": "hold", "label": "Gate"}
+ ]}]}
+''');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomePage(
+            screen: screen,
+            broker: broker,
+            selectedRoom: 0,
+            onRoomSelected: (_) {},
+            onSettings: () {},
+          ),
+        ),
+      );
+      for (final text in ['My Home', 'HELLO', 'Welcome']) {
+        expect(find.text(text), findsOneWidget);
+      }
+      await tester.tap(find.byTooltip('More'));
+      await tester.tap(find.text('Low'));
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Gate')),
+      );
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+      expect(broker.sent, [
+        ('stepper_1', '18', true),
+        ('choice_2', 'Low', true),
+        ('hold_3', '1', false),
+        ('hold_3', '0', false),
+      ]);
+      expect(find.byType(ChoiceChip), findsNWidgets(3));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('each control sends its own value', (tester) async {
     tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1;

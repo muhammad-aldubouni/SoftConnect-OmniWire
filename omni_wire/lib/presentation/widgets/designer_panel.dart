@@ -30,6 +30,16 @@ Widget roomsPanel(BuildContext context, DesignerViewmodel vm) {
             hint: 'Add a room, then put controls in it.',
           ),
         ),
+      if (vm.appearance != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: _tile(
+            selected: vm.selected == null,
+            title: 'App settings',
+            subtitle: 'Title, top card, layout',
+            onTap: vm.showApp,
+          ),
+        ),
       for (final room in vm.rooms) _room(vm, room, types, key: ObjectKey(room)),
     ],
   );
@@ -40,6 +50,19 @@ Widget propertiesPanel(BuildContext context, DesignerViewmodel vm) {
   Theme.of(context); // repaint when the theme changes
   final control = vm.selected;
   if (control == null) {
+    if (vm.appearance case final app?) {
+      return ListView(
+        children: [
+          CodeBlockView(
+            key: ObjectKey(app),
+            codeBlock: app,
+            title: 'App settings',
+            board: Board.esp32,
+            onChanged: vm.setValue,
+          ),
+        ],
+      );
+    }
     return const EmptyState(
       icon: Icons.touch_app_outlined,
       title: 'No control selected',
@@ -124,39 +147,75 @@ Widget _room(
 );
 
 Widget _control(DesignerViewmodel vm, Room room, CodeBlock control) {
-  final isSelected = vm.selected == control;
   final label = control.selections
       .where((s) => s.replace == 'label')
       .firstOrNull
       ?.value;
-  return Material(
-    color: isSelected
-        ? EnterpriseColors.selected.withAlpha(35)
-        : EnterpriseColors.panel,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(EnterpriseColors.radius),
-      side: BorderSide(
-        color: isSelected ? EnterpriseColors.selected : EnterpriseColors.border,
-      ),
-    ),
-    child: ListTile(
-      dense: true,
-      title: Text(
-        label ?? control.name,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: EnterpriseColors.textBright),
-      ),
-      // The name is the id: it is the topic's last part.
-      subtitle: Text(
-        control.name,
-        style: TextStyle(color: EnterpriseColors.textMuted),
-      ),
-      trailing: IconButton(
-        tooltip: 'Remove control',
-        onPressed: () => vm.removeControl(room, control),
-        icon: Icon(Icons.close, size: 16, color: EnterpriseColors.textMuted),
-      ),
-      onTap: () => vm.select(control),
+  Widget button(String tooltip, IconData icon, VoidCallback onPressed) =>
+      IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        visualDensity: VisualDensity.compact,
+        icon: Icon(icon, size: 16, color: EnterpriseColors.textMuted),
+      );
+  return _tile(
+    selected: vm.selected == control,
+    title: label ?? control.name,
+    // The name is the id: it is the topic's last part.
+    subtitle: control.name,
+    onTap: () => vm.select(control),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        button(
+          'Move up',
+          Icons.arrow_upward,
+          () => vm.moveControl(room, control, -1),
+        ),
+        button(
+          'Move down',
+          Icons.arrow_downward,
+          () => vm.moveControl(room, control, 1),
+        ),
+        button(
+          'Remove control',
+          Icons.close,
+          () => vm.removeControl(room, control),
+        ),
+      ],
     ),
   );
 }
+
+Widget _tile({
+  required bool selected,
+  required String title,
+  required String subtitle,
+  required VoidCallback onTap,
+  Widget? trailing,
+}) => Material(
+  color: selected
+      ? EnterpriseColors.selected.withAlpha(35)
+      : EnterpriseColors.panel,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(EnterpriseColors.radius),
+    side: BorderSide(
+      color: selected ? EnterpriseColors.selected : EnterpriseColors.border,
+    ),
+  ),
+  child: ListTile(
+    dense: true,
+    title: Text(
+      title,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(color: EnterpriseColors.textBright),
+    ),
+    subtitle: Text(
+      subtitle,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(color: EnterpriseColors.textMuted),
+    ),
+    trailing: trailing,
+    onTap: onTap,
+  ),
+);

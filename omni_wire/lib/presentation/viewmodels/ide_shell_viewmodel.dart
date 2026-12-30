@@ -10,7 +10,7 @@ class IdeShellViewmodel extends ChangeNotifier {
 
   final ProjectServcie projectService;
 
-  var tabsState = [false, false, false, false].toNotifier<List<bool>>();
+  var tabsState = [false, false, false, false, false].toNotifier<List<bool>>();
   Project? currentProject;
 
   Future<Result<Project>> loadProject() async {
@@ -45,5 +45,11 @@ class IdeShellViewmodel extends ChangeNotifier {
     return newList;
   });
 
-  void viewFirmware() => tabsState.update((_) => [false, false, false, true]);
+  void viewConnection() => tabsState.update((_) => [false, false, true, false, false]);
+
+  void viewFirmware() =>
+      tabsState.update((_) => [false, false, false, true, false]);
+
+  void viewBroker() =>
+      tabsState.update((_) => [false, false, false, false, true]);
 }

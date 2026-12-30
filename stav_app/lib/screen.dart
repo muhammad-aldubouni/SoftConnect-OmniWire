@@ -2,7 +2,16 @@ import 'dart:convert';
 
 /// What is on screen, read from assets/screen.json.
 class Screen {
-  Screen(this.device, this.rooms);
+  Screen(this.device, this.rooms, [this.app = const {}]);
+
+  /// The title, top card and layout, as set in the IDE.
+  final Map<String, String> app;
+
+  /// The app's own setting, or [fallback] when it is not set or left empty.
+  String setting(String name, String fallback) {
+    final value = app[name] ?? '';
+    return value.isEmpty ? fallback : value;
+  }
 
   /// Controls publish to `devices/<device>/<control id>`.
   final String device;
@@ -16,7 +25,7 @@ class Screen {
           for (final control in room['controls'] as List)
             Control((control as Map).cast<String, String>()),
         ]),
-    ]);
+    ], (map['app'] as Map? ?? const {}).cast<String, String>());
   }
 }
 

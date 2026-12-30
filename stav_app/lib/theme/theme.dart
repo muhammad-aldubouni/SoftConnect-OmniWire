@@ -193,8 +193,12 @@ class SystemOverviewCard extends StatelessWidget {
     required this.badge,
     required this.title,
     required this.detail,
+    required this.heading,
+    required this.icon,
   });
 
+  final String heading;
+  final IconData icon;
   final String badge;
   final String title;
   final String detail;
@@ -209,9 +213,9 @@ class SystemOverviewCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                "SYSTEM OVERVIEW",
-                style: TextStyle(
+              Text(
+                heading,
+                style: const TextStyle(
                   fontSize: 11,
                   color: Colors.white70,
                   fontWeight: FontWeight.bold,
@@ -273,11 +277,7 @@ class SystemOverviewCard extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.wb_sunny_outlined,
-                  color: Colors.white,
-                  size: 26,
-                ),
+                child: Icon(icon, color: Colors.white, size: 26),
               ),
             ],
           ),

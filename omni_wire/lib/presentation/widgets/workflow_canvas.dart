@@ -1,3 +1,5 @@
+import 'package:omni_wire/domain/entities/room.dart';
+import 'package:omni_wire/domain/entities/app_controls.dart';
 import "package:omni_wire/core/themeing/themes.dart";
 import "package:omni_wire/domain/entities/code_block.dart";
 import "package:omni_wire/domain/entities/condition_group.dart";
@@ -131,8 +133,9 @@ Widget _group(
     label: 'Add Condition',
     items: [
       for (final component in vm.project!.components) ...component.triggers,
+      ...controlTriggers(vm.project!),
     ],
-    nameOf: (block) => block.name,
+    nameOf: (block) => readableName(vm.project!, block.name),
     onSelected: (block) => vm.addCondition(group, block),
   ),
   childs: [
@@ -151,6 +154,13 @@ Widget _block(
 ) => CodeBlockView(
   key: ObjectKey(block),
   codeBlock: block,
+  title: readableName(vm.project!, block.name),
+  sources: [
+    for (final control in appControls(vm.project!).values)
+      // A choice is a word, which a number field cannot follow.
+      if (controlType(control) != 'choice')
+        (control.name, controlLabel(control)),
+  ],
   board: vm.project!.board,
   onChanged: vm.setValue,
   onRemove: onRemove,

@@ -1,4 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:omni_wire/domain/entities/result.dart';
+import 'package:omni_wire/services/app_project/app_project_service.dart';
+import 'package:omni_wire/services/connection/connection_service.dart';
 import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
 import 'package:omni_wire/presentation/viewmodels/notifications_viewmodel.dart';
 import 'package:omni_wire/services/code_generator/code_generator_service.dart';
@@ -12,6 +15,8 @@ class FirmwareViewmodel extends ChangeNotifier {
     this.firmware,
     this.projectService,
     this.notices,
+    this.connections,
+    this.apps,
   ) {
     shell.addListener(notifyListeners);
   }
@@ -21,6 +26,8 @@ class FirmwareViewmodel extends ChangeNotifier {
   final FirmwareService firmware;
   final ProjectServcie projectService;
   final NotificationsViewmodel notices;
+  final ConnectionService connections;
+  final AppProjectService apps;
 
   List<String> ports = [];
   String? port;
@@ -70,6 +77,16 @@ class FirmwareViewmodel extends ChangeNotifier {
       return;
     }
 
+    String? header;
+    if (generator.usesApp(project)) {
+      final made = _connectionHeader(directory);
+      if (made.error) {
+        notices.error(made.errorMessage);
+        return;
+      }
+      header = made.data;
+    }
+
     busy = true;
     log.clear();
     stage = 'Preparing';
@@ -81,6 +98,7 @@ class FirmwareViewmodel extends ChangeNotifier {
       project,
       directory,
       port: upload ? port : null,
+      connectionHeader: header,
       onLog: (line) {
         log.add(line);
         _track(line);
@@ -95,6 +113,21 @@ class FirmwareViewmodel extends ChangeNotifier {
       notices.success(upload ? 'Uploaded.' : 'Compiled.');
     }
     notifyListeners();
+  }
+
+  Result<String> _connectionHeader(String directory) {
+    final settings = connections.load(directory);
+    if (settings.error) return Result(null, true, settings.errorMessage);
+    final device = apps.deviceName(directory);
+    if (device.error) return device;
+    final header = generator.connectionHeader(settings.data!, device.data!);
+    return header.error
+        ? Result(
+            null,
+            true,
+            'Connection settings: ${header.errorMessage}',
+          )
+        : header;
   }
 
   /// Reads the stage and the numbers out of arduino-cli's output.
