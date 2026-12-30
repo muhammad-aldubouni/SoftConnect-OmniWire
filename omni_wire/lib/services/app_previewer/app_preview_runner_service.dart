@@ -135,8 +135,6 @@ class AppPreviewRunnerService {
 
   Future<void> hotReload() => _sendCommand('r');
 
-  Future<void> hotRestart() => _sendCommand('R');
-
   Future<void> stop() async {
     _reloadDebounce?.cancel();
     _reloadDebounce = null;
@@ -191,12 +189,12 @@ class AppPreviewRunnerService {
       config,
       hotReload,
     );
-    // Assets are read at startup, so only a restart shows a change.
+    // The app reads screen.json again on a hot reload.
     _assetSubscription = _watch(
       Directory('$root${Platform.pathSeparator}assets'),
       '.json',
       config,
-      hotRestart,
+      hotReload,
     );
   }
 

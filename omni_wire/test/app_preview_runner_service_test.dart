@@ -5,10 +5,10 @@ import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart
 import 'package:omni_wire/services/app_previewer/app_preview_runner_service.dart';
 
 void main() {
-  test('defaults to the adjacent stav_app Flutter project', () {
+  test('defaults to the adjacent app_template Flutter project', () {
     final config = AppPreviewProjectConfig();
 
-    expect(config.projectDirectory, '../stav_app');
+    expect(config.projectDirectory, '../app_template');
     expect(config.target, 'lib/main.dart');
     expect(config.webHost, '127.0.0.1');
     expect(config.webPort, isNull);
@@ -80,10 +80,6 @@ done
       await sourceFile.writeAsString('void main() { print("updated"); }');
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(runner.recentOutput, contains('received:r'));
-
-      await runner.hotRestart();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(runner.recentOutput, contains('received:R'));
     },
     skip: !Platform.isLinux,
   );

@@ -33,7 +33,7 @@ void main() {
     final app = Directory.systemTemp.createTempSync('omni-design-');
     addTearDown(() => app.deleteSync(recursive: true));
     Directory('${app.path}/assets').createSync();
-    File('../stav_app/assets/control_types.json')
+    File('../app_template/assets/control_types.json')
         .copySync('${app.path}/assets/control_types.json');
     final screen = File('${app.path}/assets/screen.json')
       ..writeAsStringSync('{"device": "demo", "rooms": []}');

@@ -25,21 +25,21 @@
             "flutterMode": "release"
         },
         {
-            "name": "stav_app",
-            "cwd": "stav_app",
+            "name": "app_template",
+            "cwd": "app_template",
             "request": "launch",
             "type": "dart"
         },
         {
-            "name": "stav_app (profile mode)",
-            "cwd": "stav_app",
+            "name": "app_template (profile mode)",
+            "cwd": "app_template",
             "request": "launch",
             "type": "dart",
             "flutterMode": "profile"
         },
         {
-            "name": "stav_app (release mode)",
-            "cwd": "stav_app",
+            "name": "app_template (release mode)",
+            "cwd": "app_template",
             "request": "launch",
             "type": "dart",
             "flutterMode": "release"

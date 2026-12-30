@@ -29,7 +29,7 @@ lib/main.dart
           -> App Builder
               -> viewmodels/app_builder_viewmodel.dart
               -> services/app_preview_runner_service.dart
-              -> configurable Flutter Web project (default: ../stav_app)
+              -> configurable Flutter Web project (default: ../app_template)
               -> widgets/app_preview_canvas.dart
 ```
 
@@ -42,7 +42,7 @@ Run Flutter commands from that directory. The app starts at
 
 The preview target is configured by
 [`app_preview_project_config.dart`](./omni_wire/lib/core/services/app_preview_project_config.dart).
-By default it runs the adjacent `stav_app` project at `../stav_app`, targeting
+By default it runs the adjacent `app_template` project at `../app_template`, targeting
 `lib/main.dart`. Override the project with `OMNIWIRE_PREVIEW_PROJECT`, or pass a
 project path when constructing `AppPreviewProjectConfig`. The executable can
 also be overridden with `OMNIWIRE_FLUTTER_EXECUTABLE`.
@@ -85,7 +85,7 @@ details to revisit before distributing the app or relying on project save/load.
 
 | File | Purpose |
 | --- | --- |
-| [`core/services/app_preview_project_config.dart`](./omni_wire/lib/core/services/app_preview_project_config.dart) | Configures the Flutter project directory, executable, web target, local web-server host/port, startup timeout, and source-change debounce. Defaults to `../stav_app` and `lib/main.dart`. |
+| [`core/services/app_preview_project_config.dart`](./omni_wire/lib/core/services/app_preview_project_config.dart) | Configures the Flutter project directory, executable, web target, local web-server host/port, startup timeout, and source-change debounce. Defaults to `../app_template` and `lib/main.dart`. |
 | [`core/services/app_preview_runner_service.dart`](./omni_wire/lib/core/services/app_preview_runner_service.dart) | Starts and stops `flutter run -d web-server`, extracts the local URL from process output, watches project Dart files to send hot reloads, supports manual reload/restart, and reports process failures. |
 
 ### Domain layer

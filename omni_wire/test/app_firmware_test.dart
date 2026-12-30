@@ -22,7 +22,7 @@ final generator = CodeGeneratorServiceImp();
 /// A control as the designer makes one, from the template's own types.
 CodeBlock control(String type, int number) {
   final types = jsonDecode(
-    File('../stav_app/assets/control_types.json').readAsStringSync(),
+    File('../app_template/assets/control_types.json').readAsStringSync(),
   ) as List<dynamic>;
   final block = CodeBlockModel.fromJson(
     types.firstWhere((t) => (t as Map)['name'] == type) as Map<String, dynamic>,

@@ -12,7 +12,7 @@ class AppPreviewProjectConfig {
   }) : projectDirectory =
            projectDirectory ??
            Platform.environment['OMNIWIRE_PREVIEW_PROJECT'] ??
-           '../stav_app',
+           '../app_template',
        flutterExecutable =
            flutterExecutable ??
            Platform.environment['OMNIWIRE_FLUTTER_EXECUTABLE'] ??

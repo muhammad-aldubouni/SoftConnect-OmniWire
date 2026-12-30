@@ -111,10 +111,10 @@
       <h2>Project overview</h2>
       <div class="panel">
         <p><strong>OmniWire</strong> is the main app: a Flutter desktop-oriented interface prototype for building embedded/IoT automation workflows. Its domain represents components, configurable code blocks, conditions, and workflows. Component definitions are JSON data that describe generated-code snippets, their setup, actions, triggers, and selectable parameters.</p>
-        <p>The repository also contains <strong>stav_app</strong>, a separate Flutter app package whose current Dart entry point is the default counter-app starter. The two app folders have independent package manifests and platform runners; they are not one combined Flutter application.</p>
+        <p>The repository also contains <strong>app_template</strong>, a separate Flutter app package whose current Dart entry point is the default counter-app starter. The two app folders have independent package manifests and platform runners; they are not one combined Flutter application.</p>
         <div class="grid">
           <div class="metric"><strong>omni_wire/</strong><span class="muted">Primary workflow-builder application</span></div>
-          <div class="metric"><strong>stav_app/</strong><span class="muted">Separate Flutter starter application</span></div>
+          <div class="metric"><strong>app_template/</strong><span class="muted">Separate Flutter starter application</span></div>
           <div class="metric"><strong>components/</strong><span class="muted">JSON catalog of embedded-code components</span></div>
           <div class="metric"><strong>application-design.dio</strong><span class="muted">Editable UI/layout design sketch</span></div>
         </div>
@@ -210,14 +210,14 @@
         <article class="file-card"><div class="path"><a href="omni_wire/project-example.json">omni_wire/project-example.json</a></div><p>Example serialized project data containing an AND/OR condition tree. Useful as a data-shape example; the current mock loader does not yet read it.</p></article>
         <article class="file-card"><div class="path"><a href="application-design.dio">application-design.dio</a></div><p>Draw.io design sketch showing a project/app designer with trigger/action blocks, properties panel, and component panel.</p></article>
         <article class="file-card"><div class="path"><a href="omni_wire/README.md">omni_wire/README.md</a></div><p>README for the main app package; currently still the default Flutter-project placeholder.</p></article>
-        <article class="file-card"><div class="path"><a href="stav_app/README.md">stav_app/README.md</a></div><p>README for the second app package; describes the default Flutter starter setup.</p></article>
+        <article class="file-card"><div class="path"><a href="app_template/README.md">app_template/README.md</a></div><p>README for the second app package; describes the default Flutter starter setup.</p></article>
       </div>
       <div class="panel" style="margin-top:14px">
         <h3>App manifests and platform folders</h3>
-        <p><code>omni_wire/pubspec.yaml</code> and <code>stav_app/pubspec.yaml</code> declare each app’s Dart SDK range, Flutter dependencies, package identity, and Flutter asset settings. Their respective <code>pubspec.lock</code> files record resolved dependency versions.</p>
+        <p><code>omni_wire/pubspec.yaml</code> and <code>app_template/pubspec.yaml</code> declare each app’s Dart SDK range, Flutter dependencies, package identity, and Flutter asset settings. Their respective <code>pubspec.lock</code> files record resolved dependency versions.</p>
         <p>Both apps contain standard Flutter platform runners/configuration under <code>android/</code>, <code>ios/</code>, <code>linux/</code>, <code>macos/</code>, <code>windows/</code>, and <code>web/</code>. These folders hold native launch/build settings, platform metadata, web entry pages, and generated plugin-registration code. For the primary app, <a href="omni_wire/android/app/build.gradle.kts">omni_wire/android/app/build.gradle.kts</a> configures the Android application build, while <a href="omni_wire/web/index.html">omni_wire/web/index.html</a> is the Flutter web host page.</p>
-        <p><a href="omni_wire/analysis_options.yaml">omni_wire/analysis_options.yaml</a> and <a href="stav_app/analysis_options.yaml">stav_app/analysis_options.yaml</a> configure Dart analysis and lint rules. <a href="omni_wire/devtools_options.yaml">omni_wire/devtools_options.yaml</a> is the DevTools extension settings file. Flutter metadata and ignore files support tooling and version control; build output directories contain generated artifacts and are not application source.</p>
-        <p><a href="stav_app/lib/main.dart">stav_app/lib/main.dart</a> is the second app's default Flutter counter-demo entry point. Its <a href="stav_app/.vscode/launch.json">launch configuration</a> defines debug, profile, and release run targets.</p>
+        <p><a href="omni_wire/analysis_options.yaml">omni_wire/analysis_options.yaml</a> and <a href="app_template/analysis_options.yaml">app_template/analysis_options.yaml</a> configure Dart analysis and lint rules. <a href="omni_wire/devtools_options.yaml">omni_wire/devtools_options.yaml</a> is the DevTools extension settings file. Flutter metadata and ignore files support tooling and version control; build output directories contain generated artifacts and are not application source.</p>
+        <p><a href="app_template/lib/main.dart">app_template/lib/main.dart</a> is the second app's default Flutter counter-demo entry point. Its <a href="app_template/.vscode/launch.json">launch configuration</a> defines debug, profile, and release run targets.</p>
       </div>
     </section>
 

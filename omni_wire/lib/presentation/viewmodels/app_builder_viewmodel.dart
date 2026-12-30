@@ -72,7 +72,7 @@ class AppBuilderViewModel extends ChangeNotifier {
       }
       // The designer may have been used during the start, before the preview
       // was watching for changes.
-      if (_screenOf(app.data!) != built) await runner.hotRestart();
+      if (_screenOf(app.data!) != built) await runner.hotReload();
       // Another project may have been opened meanwhile; its start is queued.
       if (projectService.projectDirectory == project) {
         previewUrl = url.toString();

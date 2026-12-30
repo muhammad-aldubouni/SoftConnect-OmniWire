@@ -66,7 +66,7 @@ void main() {
     Directory('$app/assets').createSync(recursive: true);
     File('$app/pubspec.yaml').createSync();
     File(
-      '../stav_app/assets/control_types.json',
+      '../app_template/assets/control_types.json',
     ).copySync('$app/assets/control_types.json');
     File(
       '$app/assets/screen.json',

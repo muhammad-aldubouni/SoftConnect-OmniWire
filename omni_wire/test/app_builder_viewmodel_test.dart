@@ -104,7 +104,7 @@ void main() {
     expect(pidFile.existsSync(), isFalse);
   });
 
-  test('a design made during the start restarts the preview', () async {
+  test('a design made during the start reloads the preview', () async {
     final root = Directory.systemTemp.createTempSync('omniwire');
     addTearDown(() => root.deleteSync(recursive: true));
     final app = Directory('${root.path}/app');
@@ -135,7 +135,7 @@ void main() {
 
     await viewModel.start();
     await viewModel.runner.stop();
-    expect(File('${root.path}/keys').readAsLinesSync(), ['R', 'q']);
+    expect(File('${root.path}/keys').readAsLinesSync(), ['r', 'q']);
   });
 
 }

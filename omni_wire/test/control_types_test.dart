@@ -8,7 +8,7 @@ import 'package:omni_wire/domain/models/code_block_model.dart';
 void main() {
   test('control types are code blocks', () {
     final types = jsonDecode(
-      File('../stav_app/assets/control_types.json').readAsStringSync(),
+      File('../app_template/assets/control_types.json').readAsStringSync(),
     ) as List<dynamic>;
     final blocks = [
       for (final type in types)
