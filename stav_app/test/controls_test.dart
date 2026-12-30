@@ -1,0 +1,133 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stav_app/connect_page.dart';
+import 'package:state_shell/material.dart';
+import 'package:stav_app/main.dart';
+import 'package:stav_app/mqtt/broker_connection.dart';
+import 'package:stav_app/screen.dart';
+
+class _Broker extends BrokerConnection {
+  _Broker() : super('demo') {
+    status = BrokerStatus.online;
+  }
+
+  final sent = <(String, String, bool)>[];
+
+  @override
+  void send(String id, String value, {required bool retain}) =>
+      sent.add((id, value, retain));
+}
+
+Screen _sample() => Screen.parse(File('assets/screen.json').readAsStringSync());
+
+/// Accepts any login.
+class _Login extends BrokerConnection {
+  _Login() : super('demo');
+
+  int logins = 0;
+
+  @override
+  Future<bool> connect(String address, String username, String password) async {
+    logins++;
+    status = BrokerStatus.online;
+    notifyListeners();
+    return true;
+  }
+}
+
+void main() {
+  testWidgets('connect page first, then the rooms', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final saved = await SharedPreferences.getInstance();
+    Future<void> open(_Login broker) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Root(
+            key: UniqueKey(),
+            screen: _sample(),
+            broker: broker,
+            saved: saved,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await open(_Login());
+    await tester.enterText(find.byType(TextField).at(0), 'ws://host:1');
+    await tester.tap(find.text('Connect'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(Switch), findsOneWidget);
+    expect(saved.getString('address'), 'ws://host:1');
+
+    final again = _Login();
+    await open(again);
+    expect(again.logins, 1);
+    expect(find.byType(ConnectPage), findsNothing);
+    await tester.pumpWidget(const SizedBox()); // ends the repeating shimmer
+  });
+
+  testWidgets('the rooms can be seen without a broker', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final saved = await SharedPreferences.getInstance();
+    Widget app() => MaterialApp(
+      home: Root(
+        key: UniqueKey(),
+        screen: _sample(),
+        broker: _Login(),
+        saved: saved,
+      ),
+    );
+    await tester.pumpWidget(app());
+    await tester.tap(find.text('Skip for now'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ConnectPage), findsNothing);
+    await tester.pumpWidget(app()); // as after a restart
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ConnectPage), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each control sends its own value', (tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final broker = _Broker();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomePage(
+          screen: _sample(),
+          broker: broker,
+          selectedRoom: 0,
+          onRoomSelected: (_) {},
+          onSettings: () {},
+        ),
+      ),
+    );
+
+    Future<void> use(Finder finder) async {
+      await tester.scrollUntilVisible(
+        finder,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(finder);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    await use(find.byType(Switch));
+    await use(find.byType(Slider)); // tapped in the middle
+    await use(find.text('Open door'));
+
+    expect(broker.sent, [
+      ('lamp', '1', true),
+      ('fan', '50', true),
+      ('door', 'open', false),
+    ]);
+    expect(tester.takeException(), isNull);
+  });
+}

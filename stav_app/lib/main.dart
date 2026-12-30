@@ -1,48 +1,125 @@
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:state_shell/material.dart';
 import 'package:state_shell/state_shell.dart';
+import 'package:stav_app/connect_page.dart';
+import 'package:stav_app/controls/controls.dart';
+import 'package:stav_app/mqtt/broker_connection.dart';
+import 'package:stav_app/screen.dart';
 import 'package:stav_app/theme/theme.dart';
 
 App app = const App();
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final screen = Screen.parse(
+    await rootBundle.loadString('assets/screen.json'),
+  );
+  final saved = await SharedPreferences.getInstance();
+  final broker = BrokerConnection(screen.device);
+
   app.lightTheme = GradientHomeTheme.lightTheme;
   app.darkTheme = GradientHomeTheme.darkTheme;
   app.run(
     appRoot: () => MaterialApp(
       theme: appTheme(),
-      home: const CosmicHomeApp()
-          .animate(onComplete: (controller) => controller.repeat(reverse: true))
-          .shimmer(
-            duration: 14.seconds,
-            color: app.currentTheme == "light"
-                ? const Color.fromARGB(62, 218, 225, 240)
-                : const Color.fromARGB(36, 0, 0, 0),
-          ),
+      home: Root(screen: screen, broker: broker, saved: saved),
     ),
   );
   app.useSystemTheme();
 }
 
-final List<String> _roomsList = [
-  "All Devices",
-  "Living Room",
-  "Bedroom",
-  "Kitchen",
-  "Yard",
-];
+/// The connect screen until a login has worked, then the rooms.
+class Root extends StatefulWidget {
+  const Root({
+    super.key,
+    required this.screen,
+    required this.broker,
+    required this.saved,
+  });
 
-class CosmicHomeApp extends StatefulWidget {
-  const CosmicHomeApp({super.key});
+  final Screen screen;
+  final BrokerConnection broker;
+  final SharedPreferences saved;
 
   @override
-  State<CosmicHomeApp> createState() => _CosmicHomeAppState();
+  State<Root> createState() => _RootState();
 }
 
-class _CosmicHomeAppState extends State<CosmicHomeApp> {
-  final _tabSelectorIndex = 0.toNotifier<int>();
+class _RootState extends State<Root> {
+  // Saved, so a restart (as after each change in the IDE) stays where it was.
+  late bool _showRooms =
+      widget.saved.containsKey('address') ||
+      (widget.saved.getBool('skipped') ?? false);
+  late int _room = widget.saved.getInt('room') ?? 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.saved.containsKey('address')) {
+      widget.broker.connect(
+        widget.saved.getString('address')!,
+        widget.saved.getString('username') ?? '',
+        widget.saved.getString('password') ?? '',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.broker,
+    builder: (context, _) => _showRooms
+        ? HomePage(
+                screen: widget.screen,
+                broker: widget.broker,
+                selectedRoom: _room,
+                onRoomSelected: (room) {
+                  widget.saved.setInt('room', room);
+                  setState(() => _room = room);
+                },
+                onSettings: () => setState(() => _showRooms = false),
+              )
+              .animate(onComplete: (c) => c.repeat(reverse: true))
+              .shimmer(
+                duration: 14.seconds,
+                color: app.currentTheme == "light"
+                    ? const Color.fromARGB(62, 218, 225, 240)
+                    : const Color.fromARGB(36, 0, 0, 0),
+              )
+        : ConnectPage(
+            broker: widget.broker,
+            saved: widget.saved,
+            onConnected: () => setState(() => _showRooms = true),
+            onSkip: () {
+              widget.saved.setBool('skipped', true);
+              setState(() => _showRooms = true);
+            },
+          ),
+  );
+}
+
+class HomePage extends StatelessWidget {
+  const HomePage({
+    super.key,
+    required this.screen,
+    required this.broker,
+    required this.selectedRoom,
+    required this.onRoomSelected,
+    required this.onSettings,
+  });
+
+  final Screen screen;
+  final BrokerConnection broker;
+  final int selectedRoom;
+  final ValueChanged<int> onRoomSelected;
+  final VoidCallback onSettings;
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final room = screen.rooms.isEmpty
+        ? null
+        : screen.rooms[selectedRoom.clamp(0, screen.rooms.length - 1)];
 
     return Scaffold(
       backgroundColor: GradientHomeTheme.getBg(context),
@@ -71,7 +148,7 @@ class _CosmicHomeAppState extends State<CosmicHomeApp> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "",
+                  screen.device,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight
@@ -86,6 +163,14 @@ class _CosmicHomeAppState extends State<CosmicHomeApp> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Connection settings',
+            onPressed: onSettings,
+            icon: Icon(
+              Icons.settings_outlined,
+              color: GradientHomeTheme.getTextPrimary(context),
+            ),
+          ),
+          IconButton(
             onPressed: app.toggleTheme,
             icon: Icon(
               isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
@@ -99,82 +184,40 @@ class _CosmicHomeAppState extends State<CosmicHomeApp> {
         child: ListView(
           padding: const EdgeInsets.all(18.0),
           children: [
-            // Master System Overview Panel
-            SystemOverviewCard(),
-            const SizedBox(height: 18),
-
-            // Horizontal Room Selector Toolbar
-            Observer(
-              notifier: _tabSelectorIndex,
-              builder: () => TabsSelector(
-                rooms: _roomsList,
-                selectedIndex: _tabSelectorIndex.data,
-                onRoomSelected: (idx) {
-                  _tabSelectorIndex.update((_) => idx);
-                },
-              ),
+            SystemOverviewCard(
+              badge: broker.status.name.toUpperCase(),
+              title: room?.name ?? 'No rooms yet',
+              detail:
+                  broker.error ??
+                  switch (broker.status) {
+                    BrokerStatus.online => 'Connected to the broker',
+                    BrokerStatus.connecting => 'Connecting…',
+                    BrokerStatus.offline => 'Not connected',
+                  },
             ),
-
             const SizedBox(height: 18),
-
-            const SizedBox(height: 10),
-
-            // Responsive Controls Grid layout
+            TabsSelector(
+              rooms: [for (final room in screen.rooms) room.name],
+              selectedIndex: selectedRoom,
+              onRoomSelected: onRoomSelected,
+            ),
+            const SizedBox(height: 28),
             GridView.extent(
               maxCrossAxisExtent: 530,
               mainAxisExtent: 200,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 1.25,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
               children: [
-                // controls to be added here
+                for (final control in room?.controls ?? const <Control>[])
+                  ControlCard(
+                    key: ValueKey(control.id),
+                    control: control,
+                    broker: broker,
+                  ),
               ],
             ),
-            const SizedBox(height: 24),
-
-            // Fast Automations Section Header
-            // Text(
-            //   "QUICK RUN SCENARIOS",
-            //   style: TextStyle(
-            //     fontSize: 11,
-            //     fontWeight: FontWeight.bold,
-            //     color: GradientHomeTheme.getTextSecondary(context),
-            //     letterSpacing: 1.0,
-            //   ),
-            // ),
-            // const SizedBox(height: 10),
-
-            // SceneShortcutWidget(
-            //   title: "Leave Home Automation (Secure Everything)",
-            //   icon: Icons.exit_to_app_rounded,
-            //   isActive: _activeSceneIndex == 0,
-            //   onTap: () {
-            //     setState(() {
-            //       _activeSceneIndex = 0;
-            //       _acState = false;
-            //       _lightState = false;
-            //       _tvState = false;
-            //       _cameraState = true;
-            //     });
-            //   },
-            // ),
-            // SceneShortcutWidget(
-            //   title: "Welcome Back Scenario (Activate Comfort)",
-            //   icon: Icons.home_rounded,
-            //   isActive: _activeSceneIndex == 1,
-            //   onTap: () {
-            //     setState(() {
-            //       _activeSceneIndex = 1;
-            //       _acState = true;
-            //       _lightState = true;
-            //       _tvState = true;
-            //       _cameraState = true;
-            //     });
-            //   },
-            // ),
-            // const SizedBox(height: 24),
           ],
         ),
       ),

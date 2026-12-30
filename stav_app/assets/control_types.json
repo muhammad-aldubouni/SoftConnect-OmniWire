@@ -1,0 +1,32 @@
+[
+  {
+    "name": "switch",
+    "code": [],
+    "selections": [
+      { "name": "Label", "replace": "label", "input_type": "text", "range": null, "items": [], "value": "Switch" },
+      { "name": "Icon", "replace": "icon", "input_type": "range", "range": "selection", "items": [["light", "Light"], ["fan", "Fan"], ["power", "Power"], ["lock", "Lock"], ["window", "Window"]], "value": "light" },
+      { "name": "Value when on", "replace": "on", "input_type": "text", "range": null, "items": [], "value": "1" },
+      { "name": "Value when off", "replace": "off", "input_type": "text", "range": null, "items": [], "value": "0" }
+    ]
+  },
+  {
+    "name": "slider",
+    "code": [],
+    "selections": [
+      { "name": "Label", "replace": "label", "input_type": "text", "range": null, "items": [], "value": "Slider" },
+      { "name": "Icon", "replace": "icon", "input_type": "range", "range": "selection", "items": [["light", "Light"], ["fan", "Fan"], ["power", "Power"], ["lock", "Lock"], ["window", "Window"]], "value": "fan" },
+      { "name": "Minimum", "replace": "min", "input_type": "range", "range": "-100000:100000", "items": [], "value": "0" },
+      { "name": "Maximum", "replace": "max", "input_type": "range", "range": "-100000:100000", "items": [], "value": "100" },
+      { "name": "Step", "replace": "step", "input_type": "range", "range": "1:100000", "items": [], "value": "1" }
+    ]
+  },
+  {
+    "name": "button",
+    "code": [],
+    "selections": [
+      { "name": "Label", "replace": "label", "input_type": "text", "range": null, "items": [], "value": "Button" },
+      { "name": "Icon", "replace": "icon", "input_type": "range", "range": "selection", "items": [["light", "Light"], ["fan", "Fan"], ["power", "Power"], ["lock", "Lock"], ["window", "Window"]], "value": "power" },
+      { "name": "Value to send", "replace": "value", "input_type": "text", "range": null, "items": [], "value": "1" }
+    ]
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "device": "demo",
+  "rooms": [
+    {
+      "name": "Living Room",
+      "controls": [
+        { "id": "lamp", "type": "switch", "label": "Lamp", "icon": "light", "on": "1", "off": "0" },
+        { "id": "fan", "type": "slider", "label": "Fan", "icon": "fan", "min": "0", "max": "100", "step": "5" },
+        { "id": "door", "type": "button", "label": "Open door", "icon": "lock", "value": "open" }
+      ]
+    }
+  ]
+}

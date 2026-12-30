@@ -188,7 +188,17 @@ class GradientHomeCard extends StatelessWidget {
 /// The master System Overview Panel displaying current status summary of all active systems.
 
 class SystemOverviewCard extends StatelessWidget {
-  const SystemOverviewCard({super.key});
+  const SystemOverviewCard({
+    super.key,
+    required this.badge,
+    required this.title,
+    required this.detail,
+  });
+
+  final String badge;
+  final String title;
+  final String detail;
+
   @override
   Widget build(BuildContext context) {
     return GradientHomeCard(
@@ -217,9 +227,9 @@ class SystemOverviewCard extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
-                  "SECURE",
-                  style: TextStyle(
+                child: Text(
+                  badge,
+                  style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -236,7 +246,7 @@ class SystemOverviewCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "",
+                      title,
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight
@@ -246,9 +256,12 @@ class SystemOverviewCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      "All automation layers responsive",
-                      style: TextStyle(fontSize: 11, color: Colors.white70),
+                    Text(
+                      detail,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Colors.white70,
+                      ),
                     ),
                   ],
                 ),
@@ -264,232 +277,6 @@ class SystemOverviewCard extends StatelessWidget {
                   Icons.wb_sunny_outlined,
                   color: Colors.white,
                   size: 26,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// An interactive smart utility card matching Tuya controls with custom blue-purple glow effects.
-class ToggleSmartDeviceCard extends StatelessWidget {
-  final String name;
-  final String status;
-  final IconData icon;
-  final bool isSwitchedOn;
-  final ValueChanged<bool> onToggle;
-
-  const ToggleSmartDeviceCard({
-    super.key,
-    required this.name,
-    required this.status,
-    required this.icon,
-    required this.isSwitchedOn,
-    required this.onToggle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final textSecondary = GradientHomeTheme.getTextSecondary(context);
-    final isDark = GradientHomeTheme.isDark(context);
-
-    // Dynamic glow background and switch theme adaptation
-    final activeBgColors = GradientHomeTheme.getActiveGlowGradient(context);
-    final primaryGradient = GradientHomeTheme.getPrimaryGradient(context);
-
-    return GradientHomeCard(
-      gradientColors: isSwitchedOn ? activeBgColors : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: isSwitchedOn
-                      ? (isDark
-                            ? const Color.fromARGB(255, 190, 202, 251)
-                            : const Color.fromARGB(255, 255, 255, 255))
-                      : Colors.transparent,
-                  shape: BoxShape.circle,
-                ),
-                child: ShaderMask(
-                  shaderCallback: (bounds) => LinearGradient(
-                    colors: isSwitchedOn
-                        ? primaryGradient
-                        : [textSecondary, textSecondary],
-                  ).createShader(bounds),
-                  child: Icon(icon, size: 26, color: Colors.white),
-                ),
-              ),
-              Switch(
-                value: isSwitchedOn,
-                activeTrackColor: const Color.fromARGB(
-                  255,
-                  74,
-                  67,
-                  94,
-                ).withValues(alpha: isDark ? 0.4 : 0.25),
-
-                activeThumbColor: isDark
-                    ? const Color.fromARGB(255, 96, 107, 255)
-                    : const Color(0xFF4F46E5),
-
-                onChanged: onToggle,
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: GradientHomeTheme.getTextPrimary(context),
-                  letterSpacing: -0.2,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                isSwitchedOn ? status : "Inactive",
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isSwitchedOn
-                      ? FontWeight.w600
-                      : FontWeight.normal,
-                  color: isSwitchedOn ? const Color(0xFF8B5CF6) : textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class SliderSmartDeviceCard extends StatelessWidget {
-  final String name;
-  final String status;
-  final double max;
-  final double min;
-  final IconData icon;
-  final double value;
-  final bool isConnected;
-  final ValueChanged<double> onToggle;
-
-  const SliderSmartDeviceCard({
-    super.key,
-    required this.name,
-    required this.status,
-    required this.icon,
-    required this.value,
-    required this.max,
-    required this.min,
-    required this.isConnected,
-    required this.onToggle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final textSecondary = GradientHomeTheme.getTextSecondary(context);
-    final isDark = GradientHomeTheme.isDark(context);
-
-    // Dynamic glow background and switch theme adaptation
-    final activeBgColors = GradientHomeTheme.getActiveGlowGradient(context);
-    final primaryGradient = GradientHomeTheme.getPrimaryGradient(context);
-
-    return GradientHomeCard(
-      gradientColors: isConnected ? activeBgColors : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: isConnected
-                      ? (isDark
-                            ? const Color.fromARGB(255, 190, 202, 251)
-                            : const Color.fromARGB(255, 255, 255, 255))
-                      : Colors.transparent,
-                  shape: BoxShape.circle,
-                ),
-                child: ShaderMask(
-                  shaderCallback: (bounds) => LinearGradient(
-                    colors: isConnected
-                        ? primaryGradient
-                        : [textSecondary, textSecondary],
-                  ).createShader(bounds),
-                  child: Icon(icon, size: 26, color: Colors.white),
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
-
-          Slider(
-            inactiveColor: const Color.fromARGB(
-              255,
-              74,
-              67,
-              94,
-            ).withValues(alpha: isDark ? 0.4 : 0.25),
-            label: value.toString(),
-            showValueIndicator: .onDrag,
-            activeColor: isDark
-                ? const Color.fromARGB(255, 96, 107, 255)
-                : const Color(0xFF4F46E5),
-            thumbColor: isDark
-                ? const Color.fromARGB(255, 96, 107, 255)
-                : const Color(0xFF4F46E5),
-            divisions: max.toInt(),
-            max: max,
-            min: min,
-            value: value,
-
-            onChanged: onToggle,
-          ),
-
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: GradientHomeTheme.getTextPrimary(context),
-                  letterSpacing: -0.2,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                isConnected ? status : "Disconnected",
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isConnected ? FontWeight.w600 : FontWeight.normal,
-                  color: isConnected ? const Color(0xFF8B5CF6) : textSecondary,
                 ),
               ),
             ],
@@ -678,87 +465,6 @@ class TabsSelector extends StatelessWidget {
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-/// Instant-activation scene triggers showcasing active blue-purple transitions.
-class SceneShortcutWidget extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final bool isActive;
-  final VoidCallback onTap;
-
-  const SceneShortcutWidget({
-    super.key,
-    required this.title,
-    required this.icon,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        decoration: BoxDecoration(
-          gradient: isActive
-              ? LinearGradient(
-                  colors: GradientHomeTheme.getPrimaryGradient(context),
-                )
-              : null,
-          color: isActive ? null : GradientHomeTheme.getCard(context),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isActive
-                ? Colors.transparent
-                : GradientHomeTheme.getBorder(context),
-            width: 1.2,
-          ),
-          boxShadow: isActive && !GradientHomeTheme.isDark(context)
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFF4F46E5).withValues(alpha: 0.12),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              color: isActive ? Colors.white : const Color(0xFF8B5CF6),
-              size: 22,
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: isActive
-                      ? Colors.white
-                      : GradientHomeTheme.getTextPrimary(context),
-                ),
-              ),
-            ),
-            Icon(
-              Icons.chevron_right,
-              color: isActive
-                  ? Colors.white70
-                  : GradientHomeTheme.getTextSecondary(context),
-              size: 18,
-            ),
-          ],
-        ),
       ),
     );
   }
