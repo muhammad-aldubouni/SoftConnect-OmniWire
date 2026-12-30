@@ -1,0 +1,974 @@
+{
+	"component_name": "esp32_<id>",
+	"boards": {
+		"esp32": {
+			"libraries": [],
+			"includes": []
+		}
+	},
+	"globals": [],
+	"setup": {
+		"name": "esp32_<id>: setup",
+		"code": [],
+		"selections": []
+	},
+	"actions": [
+		{
+			"name": "esp32_<id>: write digital pin",
+			"code": [
+				"pinMode($pin_<id>, OUTPUT);",
+				"digitalWrite($pin_<id>, $level_<id>);"
+			],
+			"selections": [
+				{
+					"name": "Pin",
+					"replace": "$pin_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"2",
+								"onboard LED on most ESP32 dev boards"
+							],
+							[
+								"13",
+								"safe to use"
+							],
+							[
+								"14",
+								"safe to use"
+							],
+							[
+								"16",
+								"safe to use"
+							],
+							[
+								"17",
+								"safe to use"
+							],
+							[
+								"18",
+								"safe to use"
+							],
+							[
+								"19",
+								"safe to use"
+							],
+							[
+								"21",
+								"safe to use"
+							],
+							[
+								"22",
+								"safe to use"
+							],
+							[
+								"23",
+								"safe to use"
+							],
+							[
+								"25",
+								"safe to use"
+							],
+							[
+								"26",
+								"safe to use"
+							],
+							[
+								"27",
+								"safe to use"
+							],
+							[
+								"32",
+								"safe to use"
+							],
+							[
+								"33",
+								"safe to use"
+							]
+						]
+					}
+				},
+				{
+					"name": "Level",
+					"replace": "$level_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"HIGH",
+								"3.3 V"
+							],
+							[
+								"LOW",
+								"0 V"
+							]
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "esp32_<id>: toggle digital pin",
+			"code": [
+				"pinMode($pin_<id>, OUTPUT);",
+				"digitalWrite($pin_<id>, !digitalRead($pin_<id>));"
+			],
+			"selections": [
+				{
+					"name": "Pin",
+					"replace": "$pin_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"2",
+								"onboard LED on most ESP32 dev boards"
+							],
+							[
+								"13",
+								"safe to use"
+							],
+							[
+								"14",
+								"safe to use"
+							],
+							[
+								"16",
+								"safe to use"
+							],
+							[
+								"17",
+								"safe to use"
+							],
+							[
+								"18",
+								"safe to use"
+							],
+							[
+								"19",
+								"safe to use"
+							],
+							[
+								"21",
+								"safe to use"
+							],
+							[
+								"22",
+								"safe to use"
+							],
+							[
+								"23",
+								"safe to use"
+							],
+							[
+								"25",
+								"safe to use"
+							],
+							[
+								"26",
+								"safe to use"
+							],
+							[
+								"27",
+								"safe to use"
+							],
+							[
+								"32",
+								"safe to use"
+							],
+							[
+								"33",
+								"safe to use"
+							]
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "esp32_<id>: write PWM (0-255)",
+			"code": [
+				"analogWrite($pin_<id>, $value_<id>);"
+			],
+			"selections": [
+				{
+					"name": "Pin",
+					"replace": "$pin_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"2",
+								"onboard LED on most ESP32 dev boards"
+							],
+							[
+								"13",
+								"safe to use"
+							],
+							[
+								"14",
+								"safe to use"
+							],
+							[
+								"16",
+								"safe to use"
+							],
+							[
+								"17",
+								"safe to use"
+							],
+							[
+								"18",
+								"safe to use"
+							],
+							[
+								"19",
+								"safe to use"
+							],
+							[
+								"21",
+								"safe to use"
+							],
+							[
+								"22",
+								"safe to use"
+							],
+							[
+								"23",
+								"safe to use"
+							],
+							[
+								"25",
+								"safe to use"
+							],
+							[
+								"26",
+								"safe to use"
+							],
+							[
+								"27",
+								"safe to use"
+							],
+							[
+								"32",
+								"safe to use"
+							],
+							[
+								"33",
+								"safe to use"
+							]
+						]
+					}
+				},
+				{
+					"name": "Duty",
+					"replace": "$value_<id>",
+					"input_type": "range",
+					"range": "0:255",
+					"items": [],
+					"value": ""
+				}
+			]
+		},
+		{
+			"name": "esp32_<id>: write DAC voltage",
+			"code": [
+				"dacWrite($pin_<id>, $value_<id>);"
+			],
+			"selections": [
+				{
+					"name": "Pin",
+					"replace": "$pin_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"25",
+								"true analog output"
+							],
+							[
+								"26",
+								"true analog output"
+							]
+						]
+					}
+				},
+				{
+					"name": "0 = 0 V, 255 = 3.3 V",
+					"replace": "$value_<id>",
+					"input_type": "range",
+					"range": "0:255",
+					"items": [],
+					"value": ""
+				}
+			]
+		},
+		{
+			"name": "esp32_<id>: wait milliseconds (pauses everything)",
+			"code": [
+				"delay($value_<id>);"
+			],
+			"selections": [
+				{
+					"name": "Milliseconds",
+					"replace": "$value_<id>",
+					"input_type": "range",
+					"range": "1:600000",
+					"items": [],
+					"value": ""
+				}
+			]
+		},
+		{
+			"name": "esp32_<id>: wait microseconds",
+			"code": [
+				"delayMicroseconds($value_<id>);"
+			],
+			"selections": [
+				{
+					"name": "Microseconds",
+					"replace": "$value_<id>",
+					"input_type": "range",
+					"range": "1:16383",
+					"items": [],
+					"value": ""
+				}
+			]
+		}
+	],
+	"triggers": [
+		{
+			"name": "esp32_<id>: digital pin is",
+			"code": [
+				"pinMode($pin_<id>, $mode_<id>);",
+				"if (digitalRead($pin_<id>) == $level_<id>) {",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": [
+				{
+					"name": "Pin",
+					"replace": "$pin_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"0",
+								"BOOT button"
+							],
+							[
+								"13",
+								"safe to use"
+							],
+							[
+								"14",
+								"safe to use"
+							],
+							[
+								"16",
+								"safe to use"
+							],
+							[
+								"17",
+								"safe to use"
+							],
+							[
+								"18",
+								"safe to use"
+							],
+							[
+								"19",
+								"safe to use"
+							],
+							[
+								"21",
+								"safe to use"
+							],
+							[
+								"22",
+								"safe to use"
+							],
+							[
+								"23",
+								"safe to use"
+							],
+							[
+								"25",
+								"safe to use"
+							],
+							[
+								"26",
+								"safe to use"
+							],
+							[
+								"27",
+								"safe to use"
+							],
+							[
+								"32",
+								"safe to use"
+							],
+							[
+								"33",
+								"safe to use"
+							],
+							[
+								"34",
+								"input only, no internal pull resistor"
+							],
+							[
+								"35",
+								"input only, no internal pull resistor"
+							],
+							[
+								"36",
+								"input only, no internal pull resistor"
+							],
+							[
+								"39",
+								"input only, no internal pull resistor"
+							]
+						]
+					}
+				},
+				{
+					"name": "Input mode",
+					"replace": "$mode_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"INPUT",
+								"no resistor"
+							],
+							[
+								"INPUT_PULLUP",
+								"pulled to 3.3 V"
+							],
+							[
+								"INPUT_PULLDOWN",
+								"pulled to ground"
+							]
+						]
+					}
+				},
+				{
+					"name": "Level",
+					"replace": "$level_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"HIGH",
+								"3.3 V"
+							],
+							[
+								"LOW",
+								"0 V"
+							]
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "esp32_<id>: pin went HIGH (once)",
+			"code": [
+				"pinMode($pin_<id>, $mode_<id>);",
+				"static int last = digitalRead($pin_<id>);",
+				"int now = digitalRead($pin_<id>);",
+				"if (now != last && now == HIGH) {",
+				"\t<code_block>",
+				"}",
+				"last = now;"
+			],
+			"selections": [
+				{
+					"name": "Pin",
+					"replace": "$pin_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"0",
+								"BOOT button"
+							],
+							[
+								"13",
+								"safe to use"
+							],
+							[
+								"14",
+								"safe to use"
+							],
+							[
+								"16",
+								"safe to use"
+							],
+							[
+								"17",
+								"safe to use"
+							],
+							[
+								"18",
+								"safe to use"
+							],
+							[
+								"19",
+								"safe to use"
+							],
+							[
+								"21",
+								"safe to use"
+							],
+							[
+								"22",
+								"safe to use"
+							],
+							[
+								"23",
+								"safe to use"
+							],
+							[
+								"25",
+								"safe to use"
+							],
+							[
+								"26",
+								"safe to use"
+							],
+							[
+								"27",
+								"safe to use"
+							],
+							[
+								"32",
+								"safe to use"
+							],
+							[
+								"33",
+								"safe to use"
+							],
+							[
+								"34",
+								"input only, no internal pull resistor"
+							],
+							[
+								"35",
+								"input only, no internal pull resistor"
+							],
+							[
+								"36",
+								"input only, no internal pull resistor"
+							],
+							[
+								"39",
+								"input only, no internal pull resistor"
+							]
+						]
+					}
+				},
+				{
+					"name": "Input mode",
+					"replace": "$mode_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"INPUT",
+								"no resistor"
+							],
+							[
+								"INPUT_PULLUP",
+								"pulled to 3.3 V"
+							],
+							[
+								"INPUT_PULLDOWN",
+								"pulled to ground"
+							]
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "esp32_<id>: pin went LOW (once)",
+			"code": [
+				"pinMode($pin_<id>, $mode_<id>);",
+				"static int last = digitalRead($pin_<id>);",
+				"int now = digitalRead($pin_<id>);",
+				"if (now != last && now == LOW) {",
+				"\t<code_block>",
+				"}",
+				"last = now;"
+			],
+			"selections": [
+				{
+					"name": "Pin",
+					"replace": "$pin_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"0",
+								"BOOT button"
+							],
+							[
+								"13",
+								"safe to use"
+							],
+							[
+								"14",
+								"safe to use"
+							],
+							[
+								"16",
+								"safe to use"
+							],
+							[
+								"17",
+								"safe to use"
+							],
+							[
+								"18",
+								"safe to use"
+							],
+							[
+								"19",
+								"safe to use"
+							],
+							[
+								"21",
+								"safe to use"
+							],
+							[
+								"22",
+								"safe to use"
+							],
+							[
+								"23",
+								"safe to use"
+							],
+							[
+								"25",
+								"safe to use"
+							],
+							[
+								"26",
+								"safe to use"
+							],
+							[
+								"27",
+								"safe to use"
+							],
+							[
+								"32",
+								"safe to use"
+							],
+							[
+								"33",
+								"safe to use"
+							],
+							[
+								"34",
+								"input only, no internal pull resistor"
+							],
+							[
+								"35",
+								"input only, no internal pull resistor"
+							],
+							[
+								"36",
+								"input only, no internal pull resistor"
+							],
+							[
+								"39",
+								"input only, no internal pull resistor"
+							]
+						]
+					}
+				},
+				{
+					"name": "Input mode",
+					"replace": "$mode_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"INPUT",
+								"no resistor"
+							],
+							[
+								"INPUT_PULLUP",
+								"pulled to 3.3 V"
+							],
+							[
+								"INPUT_PULLDOWN",
+								"pulled to ground"
+							]
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "esp32_<id>: analog pin is above",
+			"code": [
+				"if (analogRead($pin_<id>) > $value_<id>) {",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": [
+				{
+					"name": "Pin",
+					"replace": "$pin_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"32",
+								"safe to use"
+							],
+							[
+								"33",
+								"safe to use"
+							],
+							[
+								"34",
+								"input only"
+							],
+							[
+								"35",
+								"input only"
+							],
+							[
+								"36",
+								"input only"
+							],
+							[
+								"39",
+								"input only"
+							],
+							[
+								"13",
+								"not readable while Wi-Fi is on"
+							],
+							[
+								"14",
+								"not readable while Wi-Fi is on"
+							],
+							[
+								"25",
+								"not readable while Wi-Fi is on"
+							],
+							[
+								"26",
+								"not readable while Wi-Fi is on"
+							],
+							[
+								"27",
+								"not readable while Wi-Fi is on"
+							]
+						]
+					}
+				},
+				{
+					"name": "Value",
+					"replace": "$value_<id>",
+					"input_type": "range",
+					"range": "0:4095",
+					"items": [],
+					"value": ""
+				}
+			]
+		},
+		{
+			"name": "esp32_<id>: analog pin is below",
+			"code": [
+				"if (analogRead($pin_<id>) < $value_<id>) {",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": [
+				{
+					"name": "Pin",
+					"replace": "$pin_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"32",
+								"safe to use"
+							],
+							[
+								"33",
+								"safe to use"
+							],
+							[
+								"34",
+								"input only"
+							],
+							[
+								"35",
+								"input only"
+							],
+							[
+								"36",
+								"input only"
+							],
+							[
+								"39",
+								"input only"
+							],
+							[
+								"13",
+								"not readable while Wi-Fi is on"
+							],
+							[
+								"14",
+								"not readable while Wi-Fi is on"
+							],
+							[
+								"25",
+								"not readable while Wi-Fi is on"
+							],
+							[
+								"26",
+								"not readable while Wi-Fi is on"
+							],
+							[
+								"27",
+								"not readable while Wi-Fi is on"
+							]
+						]
+					}
+				},
+				{
+					"name": "Value",
+					"replace": "$value_<id>",
+					"input_type": "range",
+					"range": "0:4095",
+					"items": [],
+					"value": ""
+				}
+			]
+		},
+		{
+			"name": "esp32_<id>: touch pin is touched",
+			"code": [
+				"if (touchRead($pin_<id>) < $value_<id>) {",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": [
+				{
+					"name": "Pin",
+					"replace": "$pin_<id>",
+					"input_type": "range",
+					"range": "selection",
+					"items": [],
+					"value": "",
+					"board_items": {
+						"esp32": [
+							[
+								"4",
+								"touch pin"
+							],
+							[
+								"13",
+								"touch pin"
+							],
+							[
+								"14",
+								"touch pin"
+							],
+							[
+								"27",
+								"touch pin"
+							],
+							[
+								"32",
+								"touch pin"
+							],
+							[
+								"33",
+								"touch pin"
+							]
+						]
+					}
+				},
+				{
+					"name": "Threshold (try 30)",
+					"replace": "$value_<id>",
+					"input_type": "range",
+					"range": "1:100",
+					"items": [],
+					"value": ""
+				}
+			]
+		},
+		{
+			"name": "esp32_<id>: always",
+			"code": [
+				"if (true) {",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": []
+		},
+		{
+			"name": "esp32_<id>: once at start",
+			"code": [
+				"static bool done = false;",
+				"if (!done) {",
+				"\tdone = true;",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": []
+		}
+	]
+}

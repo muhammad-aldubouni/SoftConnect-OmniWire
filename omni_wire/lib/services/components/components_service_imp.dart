@@ -10,30 +10,32 @@ class ComponentsServiceImp implements ComponentsService {
   String componentPath =
       "/home/muhammad/Documents/SoftConnect-OmniWire/components/";
 
-  List<Map<String, dynamic>> _fetchComponents() {
-    List<Map<String, dynamic>> components = [];
-    var componentFiles = Directory(componentPath);
-    componentFiles.listSync().forEach((file) {
-      if (file is File) {
-        components.add(
-          jsonDecode(file.readAsStringSync()) as Map<String, dynamic>,
-        );
-      }
-    });
-    return components;
-  }
-
   @override
   Result<List<Component>> getComponents() {
-    List<Component> components = [];
-
+    var reading = componentPath;
     try {
-      _fetchComponents().forEach((e) {
-        components.add(ComponentModel.fromJson(e).toEntity());
-      });
+      final files =
+          Directory(componentPath)
+              .listSync()
+              .whereType<File>()
+              .where((file) => file.path.endsWith('.json'))
+              .toList()
+            ..sort((a, b) => a.path.compareTo(b.path));
+      final components = <Component>[];
+      for (final file in files) {
+        reading = file.path;
+        final json =
+            jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+        final component = ComponentModel.fromJson(json).toEntity();
+        // Without it, two instances would share variable names.
+        if (!component.componentName.endsWith('_<id>')) {
+          throw const FormatException('component_name must end with _<id>');
+        }
+        components.add(component);
+      }
       return Result(components, false, "");
     } catch (e) {
-      return Result(null, true, e.toString());
+      return Result(null, true, 'Could not load $reading: $e');
     }
   }
 }

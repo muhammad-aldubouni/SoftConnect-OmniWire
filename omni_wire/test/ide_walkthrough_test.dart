@@ -1,0 +1,170 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:omni_wire/core/services_registeration.dart';
+import 'package:omni_wire/domain/entities/project.dart';
+import 'package:omni_wire/domain/entities/result.dart';
+import 'package:omni_wire/domain/entities/room.dart';
+import 'package:omni_wire/presentation/views/ide_shell.dart';
+import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
+import 'package:omni_wire/services/components/component_service.dart';
+import 'package:omni_wire/services/components/components_service_imp.dart';
+import 'package:omni_wire/services/firmware/firmware_service.dart';
+import 'package:omni_wire/services/project/project_servcie.dart';
+import 'package:omni_wire/services/project/project_service_imp.dart';
+import 'package:omni_wire/core/enums/board.dart';
+import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart';
+import 'package:omni_wire/services/app_previewer/app_preview_runner_service.dart';
+import 'package:omni_wire/services/app_project/app_project_service.dart';
+import 'package:omni_wire/services/app_project/app_project_service_imp.dart';
+import 'package:state_shell/material.dart';
+import 'package:webview_all_linux/webview_all_linux.dart';
+
+class _Picker implements ProjectPathPicker {
+  _Picker(this.directory);
+  final String directory;
+
+  @override
+  Future<String?> pickProjectDirectory() async => directory;
+
+  @override
+  Future<String?> pickProjectFile() async => null;
+}
+
+class _Firmware implements FirmwareService {
+  @override
+  Future<Result<List<String>>> ports() async =>
+      const Result(['/dev/ttyUSB0'], false, '');
+
+  @override
+  Future<Result<bool>> build(
+    Project project,
+    String projectDirectory, {
+    String? port,
+    required void Function(String line) onLog,
+  }) async {
+    onLog('uploaded to $port');
+    return const Result(true, false, '');
+  }
+}
+
+/// Never runs Flutter; the preview just reports that it could not start.
+class _Runner extends AppPreviewRunnerService {
+  @override
+  Future<Uri> start(AppPreviewProjectConfig config) async =>
+      throw StateError('no preview in tests');
+}
+
+class _AppProjects extends AppProjectServiceImp {
+  _AppProjects() : super(AppPreviewProjectConfig());
+
+  @override
+  Result<bool> writeScreen(String appDirectory, List<Room> rooms) =>
+      const Result(true, false, '');
+
+  @override
+  Future<Result<String>> ensureApp(String projectDirectory) async =>
+      Result(projectDirectory, false, '');
+}
+
+/// The real port check needs real sockets, which widget tests do not run.
+class _Config extends AppPreviewProjectConfig {
+  @override
+  Future<int?> portFor(String directory) async => null;
+}
+
+/// The user's first trial, by tapping, at the app's default window size.
+void main() {
+  testWidgets('BOOT button toggles the onboard LED', (tester) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final temporary = Directory.systemTemp.createTempSync('omni-walk-');
+    addTearDown(() => temporary.deleteSync(recursive: true));
+
+    registerServices();
+    serviceContainer.allowReassignment = true;
+    serviceContainer.registerSingleton<ProjectServcie>(
+      ProjectServiceLinux(pathPicker: _Picker(temporary.path)),
+    );
+    serviceContainer.registerSingleton<ComponentsService>(
+      ComponentsServiceImp()..componentPath = '../components',
+    );
+    serviceContainer.registerSingleton<FirmwareService>(_Firmware());
+    serviceContainer.registerSingleton<AppPreviewRunnerService>(_Runner());
+    serviceContainer.registerSingleton<AppProjectService>(_AppProjects());
+    serviceContainer.registerSingleton<AppPreviewProjectConfig>(_Config());
+    LinuxWebViewPlatform.registerWith();
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: IDEShell())),
+    );
+
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    // Opening the preview must not redraw the header during a build.
+    await tap(find.text('App Builder'));
+    expect(find.text('No project open'), findsOneWidget);
+
+    // The Firmware tab first, to check that it follows a later project.
+    await tap(find.text('Firmware'));
+    expect(find.text('Create or open a project first.'), findsOneWidget);
+    await serviceContainer.get<IdeShellViewmodel>().createProject(
+      'trial',
+      Board.esp32,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Create or open a project first.'), findsNothing);
+
+    await tap(find.text('App Builder'));
+    expect(find.textContaining('no preview in tests'), findsOneWidget);
+
+    await tap(find.text('Controller Behavior').first);
+    for (final (name, pin) in [
+      ('button', '0  (BOOT button'),
+      ('led', '2  (onboard LED'),
+    ]) {
+      await tap(find.text('Add Component'));
+      await tap(find.text(name));
+      await tap(find.byType(DropdownButtonFormField<String>).last);
+      await tap(
+        find
+            .byWidgetPredicate(
+              (w) => w is Text && (w.data?.startsWith(pin) ?? false),
+            )
+            .last,
+      );
+    }
+    await tap(find.text('Add Workflow'));
+    await tap(find.text('Add Condition'));
+    await tap(find.text('button_1 was pressed (once)').last);
+    await tap(find.text('Add Group'));
+    await tap(find.byTooltip('Remove group'));
+    await tap(find.text('Add Action'));
+    await tap(find.text('Toggle led_2').last);
+
+    await tap(find.text('Firmware'));
+    final code = find.textContaining('void loop()');
+    expect(code, findsOneWidget);
+    await tap(find.text('Upload'));
+    expect(find.text('Uploaded.'), findsOneWidget);
+
+    final sketch = tester.widget<EditableText>(code).controller.text;
+    // Let the success messages expire.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(sketch, contains('button_1_pin = 0;'));
+    expect(sketch, contains('led_2_pin = 2;'));
+    final out = Platform.environment['SKETCH_DIR'];
+    if (out != null) {
+      Directory('$out/trial_esp32').createSync(recursive: true);
+      File('$out/trial_esp32/trial_esp32.ino').writeAsStringSync(sketch);
+    }
+  });
+}

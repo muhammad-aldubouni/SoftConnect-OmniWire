@@ -1,0 +1,208 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:omni_wire/domain/entities/code_block.dart';
+import 'package:omni_wire/domain/entities/result.dart';
+import 'package:omni_wire/domain/entities/room.dart';
+import 'package:omni_wire/domain/models/code_block_model.dart';
+import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart';
+import 'package:omni_wire/services/app_project/app_project_service.dart';
+
+class AppProjectServiceImp implements AppProjectService {
+  AppProjectServiceImp(this.config);
+
+  /// Its project directory is the template every app starts from.
+  final AppPreviewProjectConfig config;
+
+  /// Dart keywords, the template's dependencies and the project's own entries.
+  static const _taken = {
+    'assert', 'break', 'case', 'catch', 'class', 'const', 'continue',
+    'default', 'do', 'else', 'enum', 'extends', 'false', 'final', 'finally',
+    'for', 'if', 'in', 'is', 'new', 'null', 'rethrow', 'return', 'super',
+    'switch', 'this', 'throw', 'true', 'try', 'var', 'void', 'while', 'with',
+    'flutter', 'flutter_test', 'flutter_lints', 'cupertino_icons', 'yaru',
+    'material_ui', 'state_shell', 'mqtt_client', 'shared_preferences', 'test',
+    'sketch', 'state', //
+  };
+
+  /// [name] turned into a valid Dart package name.
+  static String packageName(String name) {
+    final cleaned = name
+        .toLowerCase()
+        .replaceAll(RegExp('[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_|_$'), '');
+    if (cleaned.isEmpty) return 'app';
+    return cleaned.startsWith(RegExp('[0-9]')) || _taken.contains(cleaned)
+        ? 'app_$cleaned'
+        : cleaned;
+  }
+
+  @override
+  Future<Result<String>> ensureApp(String projectDirectory) async {
+    final project = Directory(projectDirectory).absolute;
+    final existing = findApp(projectDirectory);
+    if (existing != null) return Result(existing, false, '');
+    final name = packageName(
+      project.uri.pathSegments.lastWhere((part) => part.isNotEmpty),
+    );
+    final app = Directory('${project.path}/$name');
+    // Built aside and renamed last, so a failure leaves no half-made app.
+    final draft = Directory('${project.path}/.${name}_new');
+    try {
+      final template = config.resolveProjectDirectory().path;
+      final pubspec = File('$template/pubspec.yaml').readAsStringSync();
+      final namePattern = RegExp(r'^name:\s*(\S+)', multiLine: true);
+      final templateName = namePattern.firstMatch(pubspec)!.group(1)!;
+
+      if (draft.existsSync()) draft.deleteSync(recursive: true);
+      final created = await Process.run(config.flutterExecutable, [
+        'create',
+        '--no-pub',
+        '--project-name',
+        name,
+        draft.path,
+      ], runInShell: Platform.isWindows);
+      if (created.exitCode != 0) {
+        return Result(null, true, 'flutter create failed: ${created.stderr}');
+      }
+
+      // The counter test it writes does not fit the template.
+      final sampleTest = File('${draft.path}/test/widget_test.dart');
+      if (sampleTest.existsSync()) sampleTest.deleteSync();
+      Directory('${draft.path}/lib').deleteSync(recursive: true);
+      for (final entry in [
+        for (final folder in ['lib', 'assets'])
+          if (Directory('$template/$folder').existsSync())
+            ...Directory('$template/$folder').listSync(recursive: true),
+      ]) {
+        if (entry is! File) continue;
+        final target = File(
+          '${draft.path}${entry.path.substring(template.length)}',
+        )..parent.createSync(recursive: true);
+        if (entry.path.endsWith('.dart')) {
+          target.writeAsStringSync(
+            entry.readAsStringSync().replaceAll(
+              'package:$templateName/',
+              'package:$name/',
+            ),
+          );
+        } else {
+          entry.copySync(target.path);
+        }
+      }
+      File('${draft.path}/pubspec.yaml')
+          .writeAsStringSync(pubspec.replaceFirst(namePattern, 'name: $name'));
+      for (final file in ['pubspec.lock', 'analysis_options.yaml']) {
+        final source = File('$template/$file');
+        if (source.existsSync()) source.copySync('${draft.path}/$file');
+      }
+      // Names with no Latin letters all become `app`; topics must still differ.
+      _nameDevice(
+        File('${draft.path}/assets/screen.json'),
+        name == 'app' ? 'app_${Random().nextInt(1 << 24)}' : name,
+      );
+      _allowNetwork(
+        File('${draft.path}/android/app/src/main/AndroidManifest.xml'),
+      );
+      draft.renameSync(app.path);
+      return Result(app.path, false, '');
+    } catch (error) {
+      return Result(null, true, 'Could not create the app: $error');
+    } finally {
+      if (draft.existsSync()) draft.deleteSync(recursive: true);
+    }
+  }
+
+  @override
+  String? findApp(String projectDirectory) {
+    final project = Directory(projectDirectory).absolute;
+    if (!project.existsSync()) return null;
+    // An app made earlier stays the app, even if the project folder was renamed.
+    for (final folder in project.listSync().whereType<Directory>()) {
+      final hidden = folder.uri.pathSegments
+          .lastWhere((part) => part.isNotEmpty)
+          .startsWith('.');
+      if (!hidden && File('${folder.path}/pubspec.yaml').existsSync()) {
+        return folder.path;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Result<List<CodeBlock>> controlTypes(String appDirectory) {
+    try {
+      final json = File('$appDirectory/assets/control_types.json')
+          .readAsStringSync();
+      return Result(
+        [
+          for (final type in jsonDecode(json) as List<dynamic>)
+            CodeBlockModel.fromJson(type as Map<String, dynamic>).toEntity(),
+        ],
+        false,
+        '',
+      );
+    } catch (error) {
+      return Result(
+        null,
+        true,
+        'This app has no readable list of controls: $error',
+      );
+    }
+  }
+
+  @override
+  Result<bool> writeScreen(String appDirectory, List<Room> rooms) {
+    try {
+      final file = File('$appDirectory/assets/screen.json');
+      // An app made before the designer reads no screen file.
+      if (!file.existsSync()) return const Result(false, false, '');
+      final old = file.readAsStringSync();
+      final next = jsonEncode({
+        // Kept: the broker login is allowed these topics only.
+        'device': (jsonDecode(old) as Map<String, dynamic>)['device'],
+        'rooms': [
+          for (final room in rooms)
+            {
+              'name': room.name,
+              'controls': [
+                for (final control in room.controls)
+                  {
+                    'id': control.name,
+                    'type': controlType(control),
+                    for (final setting in control.selections)
+                      setting.replace: setting.value,
+                  },
+              ],
+            },
+        ],
+      });
+      // An unchanged file would still restart the preview.
+      if (next != old) file.writeAsStringSync(next);
+      return const Result(true, false, '');
+    } catch (error) {
+      return Result(false, true, 'Could not update the app: $error');
+    }
+  }
+
+  /// The app publishes under its own name, not the template's.
+  void _nameDevice(File screen, String name) {
+    if (!screen.existsSync()) return;
+    final json = jsonDecode(screen.readAsStringSync()) as Map<String, dynamic>;
+    screen.writeAsStringSync(jsonEncode({...json, 'device': name}));
+  }
+
+  /// Release builds for Android cannot reach the network without it, and the
+  /// template's own platform folders are not copied.
+  void _allowNetwork(File manifest) {
+    if (!manifest.existsSync()) return;
+    manifest.writeAsStringSync(
+      manifest.readAsStringSync().replaceFirst(
+        '<application',
+        '<uses-permission android:name="android.permission.INTERNET"/>\n'
+            '    <application',
+      ),
+    );
+  }
+}

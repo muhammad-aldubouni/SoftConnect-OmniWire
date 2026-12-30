@@ -1,3 +1,4 @@
+import "package:omni_wire/core/services_registeration.dart";
 import "package:omni_wire/core/themeing/themes.dart";
 import "package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart";
 import "package:omni_wire/presentation/widgets/project_widget.dart";
@@ -5,69 +6,71 @@ import "package:state_shell/material.dart";
 import "package:google_fonts/google_fonts.dart";
 import "package:state_shell/state_shell.dart";
 
-Widget buildCanvasHeader(IdeShellViewmodel vm) {
+Widget buildCanvasHeader(BuildContext context, IdeShellViewmodel vm) {
+  final isDark = EnterpriseColors.isDark;
   return Container(
-    height: 48,
+    height: 52,
     decoration: BoxDecoration(
-      boxShadow: [
-        BoxShadow(
-          blurStyle: BlurStyle.solid,
-          blurRadius: 7,
-          offset: Offset(0, 1.0),
-          color: EnterpriseColors.selected,
-        ),
-      ],
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(EnterpriseColors.radius),
       color: EnterpriseColors.surface,
+      border: Border.all(color: EnterpriseColors.border),
     ),
     padding: const EdgeInsets.symmetric(horizontal: 12),
     child: Row(
       children: [
+        Icon(Icons.hub, size: 20, color: EnterpriseColors.selected),
+        const SizedBox(width: 8),
+        Text(
+          'OmniWire',
+          style: GoogleFonts.jetBrainsMono(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: EnterpriseColors.textBright,
+          ),
+        ),
+        const SizedBox(width: 20),
         Expanded(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: Container(
-              // padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: EnterpriseColors.bg,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: EnterpriseColors.panel),
-              ),
-              child: Observer(
-                notifier: vm.tabsState,
-                builder: () => Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildTabBtn(
-                      'Visual Canvas',
-                      Icons.account_tree,
-                      vm.tabsState.data[0],
-                      vm.viewEmbeddedCodeBuilder,
-                    ),
-
-                    _buildTabBtn(
-                      'App Builder',
-                      Icons.construction,
-                      vm.tabsState.data[1],
-                      vm.viewAppBuilder,
-                    ),
-                    _buildTabBtn(
-                      'Visual Canvas',
-                      Icons.account_tree,
-                      vm.tabsState.data[2],
-                      () {},
-                    ),
-                    _buildTabBtn(
-                      'Generated Dart',
-                      Icons.code,
-                      vm.tabsState.data[3],
-                      () {},
-                    ),
-                  ],
-                ),
+            child: Observer(
+              notifier: vm.tabsState,
+              builder: () => Row(
+                spacing: 4,
+                children: [
+                  _tab(
+                    'Controller Behavior',
+                    Icons.account_tree,
+                    vm.tabsState.data[0],
+                    vm.viewEmbeddedCodeBuilder,
+                  ),
+                  _tab(
+                    'App Builder',
+                    Icons.phone_android,
+                    vm.tabsState.data[1],
+                    vm.viewAppBuilder,
+                  ),
+                  _tab(
+                    'Firmware',
+                    Icons.memory,
+                    vm.tabsState.data[3],
+                    vm.viewFirmware,
+                  ),
+                ],
               ),
             ),
           ),
+        ),
+        IconButton(
+          tooltip: isDark ? 'Switch to light theme' : 'Switch to dark theme',
+          color: EnterpriseColors.textMuted,
+          icon: Icon(
+            isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+          ),
+          // Not App.toggleTheme: from system mode it always picks light.
+          onPressed: () {
+            final app = serviceContainer.get<App>();
+            isDark ? app.useLightTheme() : app.useDarkTheme();
+          },
         ),
         const SizedBox(width: 8),
         ProjectWidget(vm: vm),
@@ -76,58 +79,31 @@ Widget buildCanvasHeader(IdeShellViewmodel vm) {
   );
 }
 
-Widget _buildTabBtn(
-  String label,
-  IconData icon,
-  bool active,
-  VoidCallback onTap,
-) {
-  return GestureDetector(
-    onTap: onTap,
-    child: MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child:
-          Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: active
-                      ? EnterpriseColors.selected
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      icon,
-                      size: 18,
-                      color: active ? Colors.white : EnterpriseColors.textMuted,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      label,
-                      style: GoogleFonts.jetBrainsMono(
-                        fontSize: 11,
-                        color: active
-                            ? Colors.white
-                            : EnterpriseColors.textMuted,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
-              )
-              .animate(key: UniqueKey())
-              .animateWhere(
-                condition: active,
-                animation: ((animate) => animate.scaleXY(
-                  duration: 100.milliseconds,
-                  begin: 1,
-                  end: 1.01,
-                )),
+Widget _tab(String label, IconData icon, bool active, VoidCallback onTap) {
+  final color = active ? Colors.white : EnterpriseColors.textMuted;
+  return Material(
+    color: active ? EnterpriseColors.selected : Colors.transparent,
+    borderRadius: BorderRadius.circular(EnterpriseColors.radius),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(EnterpriseColors.radius),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        child: Row(
+          spacing: 6,
+          children: [
+            Icon(icon, size: 16, color: color),
+            Text(
+              label,
+              style: GoogleFonts.jetBrainsMono(
+                fontSize: 12,
+                color: color,
+                fontWeight: FontWeight.w700,
               ),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }

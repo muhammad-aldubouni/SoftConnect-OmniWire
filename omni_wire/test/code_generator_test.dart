@@ -17,7 +17,8 @@ Component servo(String id, String pin) {
     jsonDecode(File('../components/component_file.json').readAsStringSync())
         as Map<String, dynamic>,
   ).toEntity().getCopy(id);
-  component.setup.selections.single.value = pin;
+  component.setup.selections.first.value = pin;
+  component.setup.selections.last.value = '90';
   return component;
 }
 
@@ -41,17 +42,17 @@ Project project(Board board, {String pin = '13', String angle = '90'}) {
     workflows: [
       Workflow(
         name: 'sweep \\',
-        actions: [filled(one.actions.single, '180')],
+        actions: [filled(one.actions.first, '180')],
         conditions: ConditionGroup(
           operation: LogicalOperation.or,
           conditions: [
             ConditionGroup(
               conditions: [
-                filled(one.triggers.single, angle),
-                filled(two.triggers.single, '45'),
+                filled(one.triggers.first, angle),
+                filled(two.triggers.first, '45'),
               ],
             ),
-            filled(two.triggers.single, '10'),
+            filled(two.triggers.first, '10'),
           ],
         ),
       ),
@@ -71,13 +72,16 @@ void main() {
       expect(result.errorMessage, '');
       final sketch = result.data!;
       expect(include.allMatches(sketch), hasLength(1));
-      expect(sketch, contains('Servo servo_1;\nServo servo_2;'));
-      expect(sketch, contains(RegExp(r'servo_2\.attach\(1[24]\);')));
+      expect(
+        sketch,
+        stringContainsInOrder(['Servo servo_1;', 'Servo servo_2;']),
+      );
+      expect(sketch, contains(RegExp(r'servo_2_pin = 1[24];')));
       expect(sketch, contains('bool c1 = false, c2 = false, c3 = false;'));
-      expect(sketch, contains('if(servo_2.read() == 45){'));
+      expect(sketch, contains('if(servo_2_angle == 45){'));
       expect(sketch, contains('c2 = true;'));
       expect(sketch, contains('if ((c1 && c2) || c3) {'));
-      expect(sketch, contains('      servo_1.write(180);'));
+      expect(sketch, contains('      servo_1_angle = 180;'));
       expect(sketch, contains('//   '));
       // For compiling the output by hand.
       final out = Platform.environment['SKETCH_DIR'];
@@ -89,7 +93,7 @@ void main() {
 
   test('uses the code written for the board', () {
     final base = project(Board.arduinoUno);
-    final action = base.workflows.single.actions.single;
+    final action = base.workflows.single.actions.first;
     base.workflows.single.actions[0] = CodeBlock(
       name: action.name,
       code: action.code,

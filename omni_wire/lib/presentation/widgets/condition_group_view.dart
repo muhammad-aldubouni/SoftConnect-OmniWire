@@ -6,75 +6,69 @@ import 'package:google_fonts/google_fonts.dart';
 
 class ConditionGroupView extends StatelessWidget {
   final List<Widget> childs;
-  final void Function() onPressed;
+  final Widget addCondition;
+  final VoidCallback onAddGroup;
+  final VoidCallback onToggle;
   final LogicalOperation operation;
-  final bool isRoot;
+
+  /// Null for the root group, which cannot be removed.
+  final VoidCallback? onRemove;
   const ConditionGroupView({
     super.key,
-    this.isRoot = false,
-    required this.onPressed,
+    required this.addCondition,
+    required this.onAddGroup,
+    required this.onToggle,
+    required this.onRemove,
     required this.operation,
     required this.childs,
   });
 
   @override
   Widget build(BuildContext context) {
+    final color = operation == .and
+        ? EnterpriseColors.operatorAnd
+        : EnterpriseColors.operatorOr;
     return Container(
       decoration: BoxDecoration(
-        border: BoxBorder.all(
-          width: 2.5,
-          color: operation == .and
-              ? EnterpriseColors.operatorAnd
-              : EnterpriseColors.operatorOr,
-        ),
-        borderRadius: BorderRadius.circular(20),
+        border: BoxBorder.all(width: 1.5, color: color),
+        borderRadius: BorderRadius.circular(EnterpriseColors.radius),
         color: EnterpriseColors.bg,
       ),
-
+      padding: const EdgeInsets.all(10),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Row(
-              spacing: 10,
-
-              crossAxisAlignment: .start,
-              children: [
-                ElevatedButton(
-                  style: ButtonStyle(
-                    backgroundColor: WidgetStatePropertyAll(
-                      operation == .and
-                          ? EnterpriseColors.operatorAnd
-                          : EnterpriseColors.operatorOr,
-                    ),
-                  ),
-                  onPressed: () {},
-                  child: Text(
-                    operation == .and ? "AND" : "OR",
-                    style: GoogleFonts.jetBrainsMono(
-                      color: Colors.white,
-                      fontWeight: .w900,
-                    ),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ElevatedButton(
+                style: ButtonStyle(
+                  backgroundColor: WidgetStatePropertyAll(color),
+                ),
+                onPressed: onToggle,
+                child: Text(
+                  operation == .and ? "AND" : "OR",
+                  style: GoogleFonts.jetBrainsMono(
+                    color: Colors.white,
+                    fontWeight: .w700,
                   ),
                 ),
-                const Spacer(),
-                Button(label: 'Add Condition', onPressed: () {}),
-                Button(label: 'Add Group', onPressed: () {}),
-                Visibility(
-                  visible: !isRoot,
-                  child: IconButton(
-                    onPressed: () {},
-                    icon: Icon(Icons.close),
-                    color: EnterpriseColors.textBright,
-                  ),
+              ),
+              addCondition,
+              Button(label: 'Add Group', onPressed: onAddGroup),
+              if (onRemove != null)
+                IconButton(
+                  tooltip: 'Remove group',
+                  onPressed: onRemove,
+                  icon: const Icon(Icons.close),
+                  color: EnterpriseColors.textBright,
                 ),
-              ],
-            ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Column(spacing: 10, children: childs),
-          ),
+          ...childs,
         ],
       ),
     );

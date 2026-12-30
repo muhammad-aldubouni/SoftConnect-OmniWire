@@ -14,6 +14,28 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+// GTK picks a pinch's target again for every event, so while the preview grows
+// or shrinks under the fingers one gesture would change hands between Flutter and
+// the web view (which magnifies the page itself). Take every pinch here instead.
+static void event_cb(GdkEvent* event, gpointer channel) {
+  if (event->type != GDK_TOUCHPAD_PINCH) {
+    gtk_main_do_event(event);
+    return;
+  }
+  // The closing event reports a scale of 1.0, which would undo the zoom.
+  if (event->touchpad_pinch.phase != GDK_TOUCHPAD_GESTURE_PHASE_BEGIN &&
+      event->touchpad_pinch.phase != GDK_TOUCHPAD_GESTURE_PHASE_UPDATE) {
+    return;
+  }
+  const bool begin =
+      event->touchpad_pinch.phase == GDK_TOUCHPAD_GESTURE_PHASE_BEGIN;
+  g_autoptr(FlValue) scale =
+      fl_value_new_float(begin ? 1.0 : event->touchpad_pinch.scale);
+  fl_method_channel_invoke_method(FL_METHOD_CHANNEL(channel),
+                                  begin ? "start" : "update", scale, nullptr,
+                                  nullptr, nullptr);
+}
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
@@ -75,6 +97,12 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  FlMethodChannel* pinch = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "omni_wire/pinch", FL_METHOD_CODEC(codec));
+  gdk_event_handler_set(event_cb, pinch, g_object_unref);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

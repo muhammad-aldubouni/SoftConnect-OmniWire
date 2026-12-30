@@ -1,6 +1,7 @@
 import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/entities/code_block.dart';
 import 'package:omni_wire/domain/entities/component.dart';
+import 'package:omni_wire/domain/entities/room.dart';
 import 'package:omni_wire/domain/entities/workflow.dart';
 
 class Project {
@@ -10,7 +11,9 @@ class Project {
   final List<Component> components;
   final List<Workflow> workflows;
   final List<CodeBlock> controls;
-  final List<List<CodeBlock>> sections;
+
+  /// The rooms of the project's app.
+  final List<Room> sections;
 
   Project({
     required this.name,

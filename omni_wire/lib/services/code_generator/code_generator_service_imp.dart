@@ -173,7 +173,7 @@ class CodeGeneratorServiceImp implements CodeGeneratorService {
         if (number == null || !(number >= bounds[0]! && number <= bounds[1]!)) {
           throw _Invalid('$where must be a number from ${selection.range}.');
         }
-        return value;
+        return '$number'; // "010" would be octal in C++
       }
     }
     // Values go straight into C++, so unknown kinds are refused, not pasted.

@@ -30,6 +30,7 @@ class AppPreviewRunnerService {
   StreamSubscription<String>? _stdoutSubscription;
   StreamSubscription<String>? _stderrSubscription;
   StreamSubscription<FileSystemEvent>? _sourceSubscription;
+  StreamSubscription<FileSystemEvent>? _assetSubscription;
   Timer? _reloadDebounce;
   bool _stopping = false;
 
@@ -64,6 +65,9 @@ class AppPreviewRunnerService {
     );
     _process = process;
     _stopping = false;
+    _pidFile(projectDirectory.path)
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync('${process.pid}');
     _stdoutSubscription = process.stdout
         .transform(utf8.decoder)
         .transform(const LineSplitter())
@@ -99,6 +103,36 @@ class AppPreviewRunnerService {
     }
   }
 
+  File _pidFile(String directory) =>
+      File('$directory/.dart_tool/omniwire_preview.pid');
+
+  /// Stops a server left over from an OmniWire that was killed. It would keep
+  /// the app's port, and on another port the app forgets its saved login.
+  // shortcut: Linux only (/proc), extend when OmniWire ships elsewhere.
+  Future<void> stopLeftover(String directory) async {
+    final file = _pidFile(directory);
+    if (!file.existsSync()) return;
+    final pid = int.tryParse(file.readAsStringSync());
+    file.deleteSync();
+    if (pid == null) return;
+    // The number may belong to another program by now.
+    try {
+      if (!File('/proc/$pid/cmdline').readAsStringSync().contains(
+            'web-server',
+          ) ||
+          Link('/proc/$pid/cwd').targetSync() !=
+              Directory(directory).resolveSymbolicLinksSync()) {
+        return;
+      }
+    } on FileSystemException {
+      return; // it has already gone
+    }
+    Process.killPid(pid);
+    for (var i = 0; i < 50 && Directory('/proc/$pid/fd').existsSync(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
+
   Future<void> hotReload() => _sendCommand('r');
 
   Future<void> hotRestart() => _sendCommand('R');
@@ -106,8 +140,7 @@ class AppPreviewRunnerService {
   Future<void> stop() async {
     _reloadDebounce?.cancel();
     _reloadDebounce = null;
-    await _sourceSubscription?.cancel();
-    _sourceSubscription = null;
+    await _cancelWatchers();
 
     final process = _process;
     if (process == null) {
@@ -151,23 +184,42 @@ class AppPreviewRunnerService {
     Directory projectDirectory,
     AppPreviewProjectConfig config,
   ) {
-    final sourceDirectory = Directory(
-      '${projectDirectory.path}${Platform.pathSeparator}lib',
+    final root = projectDirectory.path;
+    _sourceSubscription = _watch(
+      Directory('$root${Platform.pathSeparator}lib'),
+      '.dart',
+      config,
+      hotReload,
     );
-    if (!sourceDirectory.existsSync()) {
-      return;
+    // Assets are read at startup, so only a restart shows a change.
+    _assetSubscription = _watch(
+      Directory('$root${Platform.pathSeparator}assets'),
+      '.json',
+      config,
+      hotRestart,
+    );
+  }
+
+  StreamSubscription<FileSystemEvent>? _watch(
+    Directory directory,
+    String extension,
+    AppPreviewProjectConfig config,
+    Future<void> Function() apply,
+  ) {
+    if (!directory.existsSync()) {
+      return null;
     }
 
-    _sourceSubscription = sourceDirectory
+    return directory
         .watch(recursive: true)
         .listen(
           (event) {
-            if (!event.path.endsWith('.dart')) {
+            if (!event.path.endsWith(extension)) {
               return;
             }
             _reloadDebounce?.cancel();
             _reloadDebounce = Timer(config.reloadDebounce, () {
-              unawaited(_reloadAfterSourceChange());
+              unawaited(_applyChange(apply));
             });
           },
           onError: (Object error, StackTrace stackTrace) {
@@ -180,27 +232,40 @@ class AppPreviewRunnerService {
         );
   }
 
-  Future<void> _reloadAfterSourceChange() async {
+  Future<void> _applyChange(Future<void> Function() apply) async {
     try {
-      await hotReload();
+      await apply();
     } catch (error) {
       if (_process != null) {
         _events.add(
-          AppPreviewRunnerFailure('Could not hot-reload the preview: $error'),
+          AppPreviewRunnerFailure('Could not reload the preview: $error'),
         );
       }
     }
   }
 
+  Future<void> _cancelWatchers() async {
+    await _sourceSubscription?.cancel();
+    await _assetSubscription?.cancel();
+    _sourceSubscription = null;
+    _assetSubscription = null;
+  }
+
   Future<void> _monitorProcess(Process process, Completer<Uri> startup) async {
     final exitCode = await process.exitCode;
+    // stop() cleans up itself, and a new process may start before this resumes.
+    if (_stopping) {
+      if (!startup.isCompleted) {
+        startup.completeError(StateError('The preview was stopped.'));
+      }
+      return;
+    }
     if (identical(_process, process)) {
       _process = null;
     }
     _reloadDebounce?.cancel();
     _reloadDebounce = null;
-    await _sourceSubscription?.cancel();
-    _sourceSubscription = null;
+    await _cancelWatchers();
     await _cancelOutputSubscriptions();
     if (!startup.isCompleted) {
       startup.completeError(
@@ -208,7 +273,7 @@ class AppPreviewRunnerService {
           'Flutter Web exited with code $exitCode before the preview was ready.${_outputDetails()}',
         ),
       );
-    } else if (!_stopping) {
+    } else {
       _events.add(AppPreviewProcessExited(exitCode, recentOutput));
     }
   }

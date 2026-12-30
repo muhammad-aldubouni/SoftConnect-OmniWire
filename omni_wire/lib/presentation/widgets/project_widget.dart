@@ -3,7 +3,9 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:omni_wire/core/services_registeration.dart';
 import 'package:omni_wire/core/themeing/themes.dart';
+import 'package:omni_wire/presentation/viewmodels/notifications_viewmodel.dart';
 import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
 import 'package:state_shell/material.dart';
 
@@ -16,7 +18,7 @@ class ProjectWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: vm,
-      builder: (context, _) => PopupMenuButton<_ProjectMenuAction>(
+      builder: (context, _) => PopupMenuButton<ProjectMenuAction>(
         tooltip: 'Project menu',
         offset: const Offset(0, 8),
         color: EnterpriseColors.surface,
@@ -26,23 +28,24 @@ class ProjectWidget extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           side: BorderSide(color: EnterpriseColors.border),
         ),
-        onSelected: (action) => unawaited(_handleAction(context, action)),
+        onSelected: (action) =>
+            unawaited(runProjectAction(context, vm, action)),
         itemBuilder: (context) => [
           _buildMenuItem(
             icon: Icons.add_box_outlined,
             label: 'New project',
-            value: _ProjectMenuAction.create,
+            value: ProjectMenuAction.create,
           ),
           _buildMenuItem(
             icon: Icons.folder_open_outlined,
             label: 'Open project',
-            value: _ProjectMenuAction.open,
+            value: ProjectMenuAction.open,
           ),
           const PopupMenuDivider(height: 8),
           _buildMenuItem(
             icon: Icons.save_outlined,
             label: 'Save project',
-            value: _ProjectMenuAction.save,
+            value: ProjectMenuAction.save,
             enabled: vm.currentProject != null,
           ),
         ],
@@ -96,13 +99,13 @@ class ProjectWidget extends StatelessWidget {
     );
   }
 
-  PopupMenuItem<_ProjectMenuAction> _buildMenuItem({
+  PopupMenuItem<ProjectMenuAction> _buildMenuItem({
     required IconData icon,
     required String label,
-    required _ProjectMenuAction value,
+    required ProjectMenuAction value,
     bool enabled = true,
   }) {
-    return PopupMenuItem<_ProjectMenuAction>(
+    return PopupMenuItem<ProjectMenuAction>(
       value: value,
       enabled: enabled,
       height: 38,
@@ -121,62 +124,50 @@ class ProjectWidget extends StatelessWidget {
       ),
     );
   }
+}
 
-  Future<void> _handleAction(
-    BuildContext context,
-    _ProjectMenuAction action,
-  ) async {
-    String? message;
-    var succeeded = false;
-    switch (action) {
-      case _ProjectMenuAction.create:
-        final project = await _showCreateProjectDialog(context);
-        if (project == null || !context.mounted) return;
-        final result = await vm.createProject(project.name, project.board);
-        if (result.error) {
-          message = result.errorMessage;
-        } else if (result.data != null) {
-          message = 'Created ${result.data!.name}';
-          succeeded = true;
-        }
-      case _ProjectMenuAction.open:
-        final result = await vm.loadProject();
-        if (result.error) {
-          message = result.errorMessage;
-        } else if (result.data != null) {
-          message = 'Opened ${result.data!.name}';
-          succeeded = true;
-        }
-      case _ProjectMenuAction.save:
-        final result = vm.saveProject();
-        if (result.error) {
-          message = result.errorMessage;
-        } else if (result.data == true) {
-          message = 'Saved ${vm.currentProject!.name}';
-          succeeded = true;
-        }
-    }
-
-    if (message != null && context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            backgroundColor: succeeded
-                ? EnterpriseColors.green
-                : Theme.of(context).colorScheme.error,
-            content: Text(message),
-          ),
-        );
-    }
+/// Creates, opens or saves a project and reports how it went.
+Future<void> runProjectAction(
+  BuildContext context,
+  IdeShellViewmodel vm,
+  ProjectMenuAction action,
+) async {
+  // Looked up only once there is something to report.
+  late final NotificationsViewmodel notices = serviceContainer.get();
+  switch (action) {
+    case ProjectMenuAction.create:
+      final project = await showDialog<_NewProject>(
+        context: context,
+        builder: (_) => const _CreateProjectDialog(),
+      );
+      if (project == null) return;
+      final result = await vm.createProject(project.name, project.board);
+      if (result.error) {
+        notices.error(result.errorMessage);
+      } else if (result.data != null) {
+        notices.success('Created ${result.data!.name}');
+        _leaveStartScreen(vm);
+      }
+    case ProjectMenuAction.open:
+      final result = await vm.loadProject();
+      if (result.error) {
+        notices.error(result.errorMessage);
+      } else if (result.data != null) {
+        notices.success('Opened ${result.data!.name}');
+        _leaveStartScreen(vm);
+      }
+    case ProjectMenuAction.save:
+      final result = vm.saveProject();
+      if (result.error) {
+        notices.error(result.errorMessage);
+      } else {
+        notices.success('Saved ${vm.currentProject!.name}');
+      }
   }
+}
 
-  Future<_NewProject?> _showCreateProjectDialog(BuildContext context) {
-    return showDialog<_NewProject>(
-      context: context,
-      builder: (_) => const _CreateProjectDialog(),
-    );
-  }
+void _leaveStartScreen(IdeShellViewmodel vm) {
+  if (!vm.tabsState.data.contains(true)) vm.viewEmbeddedCodeBuilder();
 }
 
 class _CreateProjectDialog extends StatefulWidget {
@@ -199,6 +190,7 @@ class _CreateProjectDialogState extends State<_CreateProjectDialog> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context); // repaint when the theme changes
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): _cancel},
       child: AlertDialog(
@@ -294,6 +286,6 @@ class _CreateProjectDialogState extends State<_CreateProjectDialog> {
   }
 }
 
-enum _ProjectMenuAction { create, open, save }
+enum ProjectMenuAction { create, open, save }
 
 typedef _NewProject = ({String name, Board board});

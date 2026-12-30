@@ -24,7 +24,10 @@ void main() {
   });
 
   test('creates a project that can be loaded and saved', () async {
-    final createResult = await projectService.createProject('example', Board.arduinoUno);
+    final createResult = await projectService.createProject(
+      'example',
+      Board.arduinoUno,
+    );
     final statePath = File(
       '${temporaryDirectory.path}${Platform.pathSeparator}'
       'example${Platform.pathSeparator}state',
@@ -53,14 +56,20 @@ void main() {
   });
 
   test('does not replace an existing project', () async {
-    final firstResult = await projectService.createProject('example', Board.arduinoUno);
+    final firstResult = await projectService.createProject(
+      'example',
+      Board.arduinoUno,
+    );
     final statePath = File(
       '${temporaryDirectory.path}${Platform.pathSeparator}'
       'example${Platform.pathSeparator}state',
     );
     statePath.writeAsStringSync('keep existing data');
 
-    final secondResult = await projectService.createProject('example', Board.arduinoUno);
+    final secondResult = await projectService.createProject(
+      'example',
+      Board.arduinoUno,
+    );
 
     expect(firstResult.error, isFalse);
     expect(secondResult.error, isTrue);
@@ -68,7 +77,10 @@ void main() {
   });
 
   test('rejects project names that are not directory names', () async {
-    final result = await projectService.createProject('../outside', Board.arduinoUno);
+    final result = await projectService.createProject(
+      '../outside',
+      Board.arduinoUno,
+    );
 
     expect(result.error, isTrue);
     expect(result.data, isNull);

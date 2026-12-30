@@ -16,6 +16,11 @@ class ProjectServiceLinux implements ProjectServcie {
   String? _activeProjectStatePath;
 
   @override
+  String? get projectDirectory => _activeProjectStatePath == null
+      ? null
+      : File(_activeProjectStatePath!).parent.path;
+
+  @override
   Future<Result<Project>> loadProject() async {
     try {
       final path = await _pathPicker.pickProjectFile();

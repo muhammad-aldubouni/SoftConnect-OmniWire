@@ -1,11 +1,16 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:state_shell/material.dart';
 import 'package:omni_wire/core/themeing/themes.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:webview_all/webview_all.dart';
+import 'package:webview_all_linux/webview_all_linux.dart'
+    show LinuxWebViewController;
 
 class AppPreviewCanvas extends StatefulWidget {
   const AppPreviewCanvas({
@@ -30,6 +35,22 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
   late final Future<void> _webViewReady;
   String? _webViewError;
   int selectedViewportIndex = 1;
+
+  static const _minZoom = 0.1;
+  static const _maxZoom = 3.0;
+
+  /// Touchpad pinches, forwarded by the Linux runner.
+  static const _nativePinch = MethodChannel('omni_wire/pinch');
+
+  /// Chosen device scale, or null to fit the canvas.
+  double? _zoom;
+
+  /// The scale now on screen.
+  double _scale = 1;
+  double _pinched = 1;
+  double? _pageZoom;
+  final _vertical = ScrollController();
+  final _horizontal = ScrollController();
 
   static const _viewports = [
     _PreviewViewport(
@@ -63,6 +84,17 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
     super.initState();
     _webViewController = WebViewController();
     _webViewReady = _configureWebView();
+    // A pinch made before this opened can leave an update waiting; skip it.
+    var started = false;
+    _nativePinch.setMethodCallHandler((call) async {
+      final scale = call.arguments as double;
+      if (call.method == 'start') {
+        started = true;
+        _pinched = scale;
+      } else if (started) {
+        _pinchTo(scale);
+      }
+    });
     unawaited(
       _webViewReady.catchError((Object error) {
         if (mounted) {
@@ -75,11 +107,19 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
   }
 
   @override
+  void dispose() {
+    _nativePinch.setMethodCallHandler(null);
+    _vertical.dispose();
+    _horizontal.dispose();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(covariant AppPreviewCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.previewUrl != oldWidget.previewUrl &&
-        widget.previewUrl != null) {
-      _loadPreview(widget.previewUrl!);
+    if (widget.previewUrl != oldWidget.previewUrl) {
+      _webViewError = null; // it was about the previous page
+      if (widget.previewUrl != null) _loadPreview(widget.previewUrl!);
     }
   }
 
@@ -143,6 +183,24 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
             ),
           ),
           const SizedBox(width: 8),
+          _zoomButton(Icons.remove, 'Zoom out', () => _zoomBy(1 / 1.25)),
+          SizedBox(
+            width: 42,
+            child: Text(
+              '${(_scale * 100).round()}%',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.jetBrainsMono(
+                fontSize: 10,
+                color: EnterpriseColors.textMuted,
+              ),
+            ),
+          ),
+          _zoomButton(Icons.add, 'Zoom in', () => _zoomBy(1.25)),
+          _zoomButton(
+            Icons.fit_screen,
+            'Fit to canvas',
+            () => setState(() => _zoom = null),
+          ),
           _buildActionButton(
             icon: Icons.refresh,
             semanticLabel: 'Hot reload app',
@@ -174,27 +232,145 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
     );
   }
 
+  Widget _zoomButton(IconData icon, String tooltip, VoidCallback onPressed) =>
+      IconButton(
+        tooltip: tooltip,
+        visualDensity: VisualDensity.compact,
+        iconSize: 18,
+        color: EnterpriseColors.textMuted,
+        onPressed: onPressed,
+        icon: Icon(icon),
+      );
+
+  void _zoomBy(double factor) => setState(() {
+    _zoom = (_scale * factor).clamp(_minZoom, _maxZoom);
+    _scale = _zoom!;
+  });
+
+  /// [scale] counts from the start of the gesture.
+  void _pinchTo(double scale) {
+    if (scale == _pinched) return;
+    _zoomBy(scale / _pinched);
+    _pinched = scale;
+  }
+
+  /// Ctrl + wheel zooms; a plain wheel keeps scrolling.
+  void _onPointerSignal(PointerSignalEvent event) {
+    final double factor;
+    if (event is PointerScaleEvent) {
+      factor = event.scale;
+    } else if (event is PointerScrollEvent &&
+        HardwareKeyboard.instance.isControlPressed) {
+      factor = event.scrollDelta.dy < 0 ? 1.1 : 1 / 1.1;
+    } else {
+      return;
+    }
+    GestureBinding.instance.pointerSignalResolver.register(
+      event,
+      (_) => _zoomBy(factor),
+    );
+  }
+
   Widget _buildPreviewStage(BuildContext context) {
     final viewport = _viewports[selectedViewportIndex];
+    // The device plus its bezel.
+    final width = viewport.width + 20.0;
+    final height = viewport.height + 20.0;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final previewWidth = math
-            .min(viewport.width.toDouble(), constraints.maxWidth)
-            .toDouble();
-        final previewHeight = math
-            .min(viewport.height.toDouble(), constraints.maxHeight)
-            .toDouble();
+        final fit = math
+            .min(
+              (constraints.maxWidth - 24) / width,
+              (constraints.maxHeight - 24) / height,
+            )
+            .clamp(_minZoom, 1.0);
+        final scale = _zoom ?? fit;
+        if (scale != _scale) {
+          _scale = scale;
+          // The toolbar shows the percentage, so draw it again.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) setState(() {});
+          });
+        }
 
-        return Center(
-          child: SizedBox(
-            width: previewWidth,
-            height: previewHeight,
-            child: _buildDeviceFrame(context, viewport),
+        // Linux draws the web view natively, where Flutter cannot scale it:
+        // resize the frame and let the page zoom instead.
+        final Widget device;
+        if (Platform.isLinux) {
+          _setPageZoom(scale);
+          device = _buildDeviceFrame(context, viewport, scale);
+        } else {
+          device = FittedBox(
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: _buildDeviceFrame(context, viewport, 1),
+            ),
+          );
+        }
+
+        return ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(
+            scrollbars: false,
+            // Drag beside the device to move around when zoomed in.
+            dragDevices: PointerDeviceKind.values.toSet(),
+          ),
+          child: Scrollbar(
+            controller: _vertical,
+            child: Scrollbar(
+              controller: _horizontal,
+              notificationPredicate: (notification) => notification.depth == 1,
+              child: SingleChildScrollView(
+                controller: _vertical,
+                child: SingleChildScrollView(
+                  controller: _horizontal,
+                  scrollDirection: Axis.horizontal,
+                  // Inside the scroll views, so it gets the wheel first.
+                  child: Listener(
+                    behavior: HitTestBehavior.opaque,
+                    onPointerSignal: _onPointerSignal,
+                    onPointerPanZoomStart: (_) => _pinched = 1,
+                    onPointerPanZoomUpdate: (event) => _pinchTo(event.scale),
+                    child: SizedBox(
+                      width: math.max(width * scale, constraints.maxWidth),
+                      height: math.max(height * scale, constraints.maxHeight),
+                      child: Center(
+                        child: SizedBox(
+                          width: width * scale,
+                          height: height * scale,
+                          child: device,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         );
       },
     );
+  }
+
+  void _setPageZoom(double scale) {
+    if (_pageZoom == scale) return;
+    _pageZoom = scale;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await _webViewReady;
+        final platform = _webViewController.platform;
+        if (mounted &&
+            _pageZoom == scale &&
+            platform is LinuxWebViewController) {
+          await platform.setZoomFactor(scale);
+        }
+      } catch (error) {
+        if (mounted) {
+          setState(() => _webViewError = 'Could not zoom the preview: $error');
+        }
+      }
+    });
   }
 
   Widget _buildViewportSelector(int index, _PreviewViewport viewport) {
@@ -204,6 +380,7 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
       child: GestureDetector(
         onTap: () => setState(() {
           selectedViewportIndex = index;
+          _zoom = null;
         }),
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
@@ -252,11 +429,15 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
     );
   }
 
-  Widget _buildDeviceFrame(BuildContext context, _PreviewViewport viewport) {
+  Widget _buildDeviceFrame(
+    BuildContext context,
+    _PreviewViewport viewport,
+    double scale,
+  ) {
     final isDesktop = viewport.width >= 1000;
-    final radius = isDesktop ? 12.0 : 28.0;
-    final framePadding = isDesktop ? 8.0 : 10.0;
-    const borderWidth = 1.8;
+    final radius = (isDesktop ? 12.0 : 28.0) * scale;
+    final framePadding = (isDesktop ? 8.0 : 10.0) * scale;
+    final borderWidth = 1.8 * scale;
 
     return Container(
       padding: EdgeInsets.all(framePadding),
@@ -289,24 +470,23 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
   }
 
   Widget _buildPreviewContent() {
-    if (_webViewError != null) {
+    // Without a URL, a page error is left over from a server that was stopped.
+    if (_webViewError != null && widget.previewUrl != null) {
       return _buildMessage(_webViewError!);
     }
     if (widget.previewUrl != null) {
       return WebViewWidget(controller: _webViewController);
     }
-    if (widget.isLoading) {
-      return Center(
-        child: CircularProgressIndicator(color: EnterpriseColors.selected),
-      );
-    }
-    return _buildMessage(
-      widget.error ?? 'Set a Flutter project in the preview configuration.',
+    final error = widget.error;
+    if (error != null && !widget.isLoading) return _buildMessage(error);
+    // Also the moment before the preview starts: nothing has failed yet.
+    return Center(
+      child: CircularProgressIndicator(color: EnterpriseColors.selected),
     );
   }
 
   Widget _buildMessage(String message) => ColoredBox(
-    color: const Color(0xFF211416),
+    color: EnterpriseColors.surface,
     child: Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -314,7 +494,7 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
           message,
           style: GoogleFonts.jetBrainsMono(
             fontSize: 10,
-            color: const Color(0xFFFFA6A6),
+            color: EnterpriseColors.danger,
           ),
         ),
       ),
@@ -323,6 +503,8 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
 
   Future<void> _configureWebView() async {
     await _webViewController.setJavaScriptMode(JavaScriptMode.unrestricted);
+    // Only the canvas zooms; this stops the web view's own Ctrl + wheel and keys.
+    await _webViewController.enableZoom(false);
     await _webViewController.setNavigationDelegate(
       NavigationDelegate(
         onPageStarted: (_) {

@@ -1,0 +1,58 @@
+{
+	"component_name": "timer_<id>",
+	"boards": {
+		"esp32": {
+			"libraries": [],
+			"includes": []
+		}
+	},
+	"globals": [],
+	"setup": {
+		"name": "Setup timer_<id>",
+		"code": [
+			""
+		],
+		"selections": []
+	},
+	"actions": [],
+	"triggers": [
+		{
+			"name": "timer_<id>: every N ms (once)",
+			"code": [
+				"static unsigned long last = 0;",
+				"if (millis() - last >= $trg1_<id>) {",
+				"\tlast = millis();",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": [
+				{
+					"name": "Milliseconds",
+					"replace": "$trg1_<id>",
+					"input_type": "range",
+					"range": "1:86400000",
+					"items": [],
+					"value": ""
+				}
+			]
+		},
+		{
+			"name": "timer_<id>: N ms passed since start",
+			"code": [
+				"if(millis() >= $trg1_<id>){",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": [
+				{
+					"name": "Milliseconds",
+					"replace": "$trg1_<id>",
+					"input_type": "range",
+					"range": "0:86400000",
+					"items": [],
+					"value": ""
+				}
+			]
+		}
+	]
+}

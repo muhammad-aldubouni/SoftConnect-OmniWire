@@ -7,6 +7,7 @@ import 'package:omni_wire/domain/entities/code_block.dart';
 import 'package:omni_wire/domain/entities/component.dart';
 import 'package:omni_wire/domain/entities/condition_group.dart';
 import 'package:omni_wire/domain/entities/project.dart';
+import 'package:omni_wire/domain/entities/room.dart';
 import 'package:omni_wire/domain/entities/workflow.dart';
 import 'package:omni_wire/domain/models/component_model.dart';
 import 'package:omni_wire/domain/models/project_model.dart';
@@ -21,7 +22,7 @@ void main() {
     final servo = loadServo().getCopy('1');
     for (final board in Board.values) {
       expect(servo.boards[board]!.includes, isNotEmpty);
-      expect(servo.setup.selections.single.itemsFor(board), isNotEmpty);
+      expect(servo.setup.selections.first.itemsFor(board), isNotEmpty);
       expect(servo.setup.codeFor(board).join(), isNot(contains('<id>')));
     }
     expect(servo.boards[Board.arduinoUno]!.includes, ['#include <Servo.h>']);
@@ -54,7 +55,7 @@ void main() {
       ],
       controls: [],
       sections: [
-        [block],
+        Room('Hall', [block]),
       ],
     );
 
@@ -68,7 +69,7 @@ void main() {
     for (final saved in [
       workflow.actions.single,
       group.conditions.single as CodeBlock,
-      loaded.sections.single.single,
+      loaded.sections.single.controls.single,
     ]) {
       expect(saved.codeFor(Board.esp32), ['shared 1']);
       expect(saved.codeFor(Board.arduinoUno), ['uno 1']);
@@ -77,8 +78,22 @@ void main() {
       loaded.components.single.boards[Board.esp32]!.libraries.single.url,
       'https://github.com/madhephaestus/ESP32Servo',
     );
-    final pins = loaded.components.single.setup.selections.single;
+    final pins = loaded.components.single.setup.selections.first;
     expect(pins.itemsFor(Board.arduinoUno)!.first.$1, '2');
+  });
+
+  test('rooms saved before they had names still open', () {
+    final rooms = ProjectModel.fromJson({
+      'name': 'p',
+      'path': '/p',
+      'sections': [
+        [
+          {'name': 'switch_1', 'code': <String>[]},
+        ],
+      ],
+    }).toEntity().sections;
+    expect(rooms.single.name, 'Room 1');
+    expect(rooms.single.controls.single.name, 'switch_1');
   });
 
   test('a missing board loads as ESP32 and an unknown one is rejected', () {

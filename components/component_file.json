@@ -1,5 +1,5 @@
 {
-	"component_name": "servo",
+	"component_name": "servo_<id>",
 	"boards": {
 		"esp32": {
 			"libraries": [
@@ -28,15 +28,20 @@
 		{
 			"name": "Servo_<id> Object Setup",
 			"code": [
-				"Servo servo_<id>;"
+				"Servo servo_<id>;",
+				"int servo_<id>_pin;",
+				"int servo_<id>_angle;"
 			],
 			"selections": []
 		}
 	],
 	"setup": {
-		"name": "Setup Servo_<id>",
+		"name": "Setup servo_<id>",
 		"code": [
-			"servo_<id>.attach($set1_<id>);"
+			"servo_<id>_pin = $set1_<id>;",
+			"servo_<id>_angle = $set2_<id>;",
+			"servo_<id>.attach(servo_<id>_pin);",
+			"servo_<id>.write(servo_<id>_angle);"
 		],
 		"selections": [
 			{
@@ -44,8 +49,8 @@
 				"replace": "$set1_<id>",
 				"input_type": "range",
 				"range": "selection",
-				"value": "",
 				"items": [],
+				"value": "",
 				"board_items": {
 					"esp32": [
 						[
@@ -156,18 +161,27 @@
 						]
 					]
 				}
+			},
+			{
+				"name": "Start Angle",
+				"replace": "$set2_<id>",
+				"input_type": "range",
+				"range": "0:180",
+				"items": [],
+				"value": ""
 			}
 		]
 	},
 	"actions": [
 		{
-			"name": "Rotate servo_<id>",
+			"name": "Move servo_<id> to angle",
 			"code": [
-				"servo_<id>.write($act1_<id>);"
+				"servo_<id>_angle = $act1_<id>;",
+				"servo_<id>.write(servo_<id>_angle);"
 			],
 			"selections": [
 				{
-					"name": "Rotation Angle",
+					"name": "Angle",
 					"replace": "$act1_<id>",
 					"input_type": "range",
 					"range": "0:180",
@@ -175,17 +189,70 @@
 					"value": ""
 				}
 			]
+		},
+		{
+			"name": "Turn servo_<id> by degrees",
+			"code": [
+				"servo_<id>_angle = constrain(servo_<id>_angle + ($act1_<id>), 0, 180);",
+				"servo_<id>.write(servo_<id>_angle);"
+			],
+			"selections": [
+				{
+					"name": "Degrees (+/-)",
+					"replace": "$act1_<id>",
+					"input_type": "range",
+					"range": "-180:180",
+					"items": [],
+					"value": ""
+				}
+			]
+		},
+		{
+			"name": "Set servo_<id> pulse width",
+			"code": [
+				"servo_<id>.writeMicroseconds($act1_<id>);",
+				"servo_<id>_angle = servo_<id>.read();"
+			],
+			"selections": [
+				{
+					"name": "Microseconds",
+					"replace": "$act1_<id>",
+					"input_type": "range",
+					"range": "544:2400",
+					"items": [],
+					"value": ""
+				}
+			]
+		},
+		{
+			"name": "Release servo_<id> (detach)",
+			"code": [
+				"servo_<id>.detach();"
+			],
+			"selections": []
+		},
+		{
+			"name": "Hold servo_<id> (attach)",
+			"code": [
+				"if (!servo_<id>.attached()) {",
+				"\tservo_<id>.attach(servo_<id>_pin);",
+				"\tservo_<id>.write(servo_<id>_angle);",
+				"}"
+			],
+			"selections": []
 		}
 	],
 	"triggers": [
 		{
-			"name": "If Servo_<id> Rotation Angle is",
+			"name": "servo_<id> angle is",
 			"code": [
-				"if(servo_<id>.read() == $trg1_<id>){\n\t<code_block>\n}"
+				"if(servo_<id>_angle == $trg1_<id>){",
+				"\t<code_block>",
+				"}"
 			],
 			"selections": [
 				{
-					"name": "Rotation Angle",
+					"name": "Angle",
 					"replace": "$trg1_<id>",
 					"input_type": "range",
 					"range": "0:180",
@@ -193,6 +260,60 @@
 					"value": ""
 				}
 			]
+		},
+		{
+			"name": "servo_<id> angle is above",
+			"code": [
+				"if(servo_<id>_angle > $trg1_<id>){",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": [
+				{
+					"name": "Angle",
+					"replace": "$trg1_<id>",
+					"input_type": "range",
+					"range": "0:180",
+					"items": [],
+					"value": ""
+				}
+			]
+		},
+		{
+			"name": "servo_<id> angle is below",
+			"code": [
+				"if(servo_<id>_angle < $trg1_<id>){",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": [
+				{
+					"name": "Angle",
+					"replace": "$trg1_<id>",
+					"input_type": "range",
+					"range": "0:180",
+					"items": [],
+					"value": ""
+				}
+			]
+		},
+		{
+			"name": "servo_<id> is holding",
+			"code": [
+				"if(servo_<id>.attached()){",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": []
+		},
+		{
+			"name": "servo_<id> is released",
+			"code": [
+				"if(!servo_<id>.attached()){",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": []
 		}
 	]
 }

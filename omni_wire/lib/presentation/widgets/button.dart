@@ -16,8 +16,6 @@ class Button extends StatelessWidget {
           side: BorderSide(
             color: EnterpriseColors.selected,
             style: BorderStyle.solid,
-            width: 2.2,
-            strokeAlign: BorderSide.strokeAlignOutside,
           ),
           backgroundColor: EnterpriseColors.buttonColor,
           foregroundColor: EnterpriseColors.textBright,
@@ -29,7 +27,7 @@ class Button extends StatelessWidget {
           label,
           style: GoogleFonts.jetBrainsMono(
             fontSize: 12,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

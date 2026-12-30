@@ -1,41 +1,93 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
 import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart';
 import 'package:omni_wire/services/app_previewer/app_preview_runner_service.dart';
+import 'package:omni_wire/services/app_project/app_project_service.dart';
+import 'package:omni_wire/services/project/project_servcie.dart';
 
 class AppBuilderViewModel extends ChangeNotifier {
-  AppBuilderViewModel({required this.runner, required this.projectConfig});
+  AppBuilderViewModel({
+    required this.runner,
+    required this.projectConfig,
+    required this.projectService,
+    required this.appProjects,
+    required this.shell,
+  });
 
   final AppPreviewRunnerService runner;
   final AppPreviewProjectConfig projectConfig;
+  final ProjectServcie projectService;
+  final AppProjectService appProjects;
+  final IdeShellViewmodel shell;
 
   String? previewUrl;
   Object? previewError;
   bool isStarting = false;
   StreamSubscription<AppPreviewRunnerEvent>? _runnerEvents;
 
-  Future<void> start() async {
-    if (previewUrl != null || isStarting) {
+  /// The project the preview belongs to.
+  String? _shownProject;
+  Future<void> _starting = Future.value();
+
+  bool get hasProject => projectService.projectDirectory != null;
+
+  /// Previews the open project's app. Calls run one after another, so switching
+  /// projects during a start is safe.
+  Future<void> start() => _starting = _starting.then((_) => _start());
+
+  Future<void> _start() async {
+    final project = projectService.projectDirectory;
+    // Taken now: another project may be open after the awaits.
+    final rooms = shell.currentProject?.sections ?? [];
+    if (project == null || (project == _shownProject && previewUrl != null)) {
       return;
     }
     _runnerEvents ??= runner.events.listen(_handleRunnerEvent);
-    isStarting = true;
+    _shownProject = project;
+    previewUrl = null;
     previewError = null;
+    isStarting = true;
     notifyListeners();
 
     try {
-      final url = await runner.start(projectConfig);
+      await runner.stop();
+      final app = await appProjects.ensureApp(project);
+      if (app.error) throw StateError(app.errorMessage);
+      final screen = appProjects.writeScreen(app.data!, rooms);
+      if (screen.error) throw StateError(screen.errorMessage);
+      notifyListeners(); // the designer can now list the app's controls
+      await runner.stopLeftover(app.data!);
+      final built = _screenOf(app.data!);
+      final url = await runner.start(
+        projectConfig.forDirectory(
+          app.data!,
+          port: await projectConfig.portFor(app.data!),
+        ),
+      );
       if (!runner.isRunning) {
         throw StateError('Flutter Web exited before the preview connected.');
       }
-      previewUrl = url.toString();
+      // The designer may have been used during the start, before the preview
+      // was watching for changes.
+      if (_screenOf(app.data!) != built) await runner.hotRestart();
+      // Another project may have been opened meanwhile; its start is queued.
+      if (projectService.projectDirectory == project) {
+        previewUrl = url.toString();
+      }
     } catch (error, stackTrace) {
       previewError = '$error\n$stackTrace';
     } finally {
       isStarting = false;
       notifyListeners();
     }
+  }
+
+  String _screenOf(String app) {
+    final file = File('$app/assets/screen.json');
+    return file.existsSync() ? file.readAsStringSync() : '';
   }
 
   Future<void> hotReloadOrStart() async {

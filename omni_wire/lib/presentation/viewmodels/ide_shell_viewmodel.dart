@@ -44,4 +44,6 @@ class IdeShellViewmodel extends ChangeNotifier {
     newList[1] = true;
     return newList;
   });
+
+  void viewFirmware() => tabsState.update((_) => [false, false, false, true]);
 }

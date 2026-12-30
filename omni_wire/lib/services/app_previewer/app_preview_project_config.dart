@@ -26,5 +26,30 @@ class AppPreviewProjectConfig {
   final Duration startupTimeout;
   final Duration reloadDebounce;
 
+  AppPreviewProjectConfig forDirectory(String directory, {int? port}) =>
+      AppPreviewProjectConfig(
+        projectDirectory: directory,
+        flutterExecutable: flutterExecutable,
+        target: target,
+        webHost: webHost,
+        webPort: port ?? webPort,
+        startupTimeout: startupTimeout,
+        reloadDebounce: reloadDebounce,
+      );
+
+  /// The same port for the same app every time, because the browser stores the
+  /// app's saved login per port. Null when it is taken.
+  Future<int?> portFor(String directory) async {
+    // Not hashCode, which may differ from one run to the next.
+    final port =
+        42000 + directory.codeUnits.fold<int>(0, (sum, c) => (sum * 31 + c) % 2000);
+    try {
+      await (await ServerSocket.bind(webHost, port)).close();
+      return port;
+    } on SocketException {
+      return null;
+    }
+  }
+
   Directory resolveProjectDirectory() => Directory(projectDirectory).absolute;
 }

@@ -1,0 +1,186 @@
+{
+	"component_name": "button_<id>",
+	"boards": {
+		"esp32": {
+			"libraries": [],
+			"includes": []
+		}
+	},
+	"globals": [
+		{
+			"name": "button_<id> pin",
+			"code": [
+				"int button_<id>_pin;"
+			],
+			"selections": []
+		}
+	],
+	"setup": {
+		"name": "Setup button_<id> (wired to GND)",
+		"code": [
+			"button_<id>_pin = $set1_<id>;",
+			"pinMode(button_<id>_pin, INPUT_PULLUP);"
+		],
+		"selections": [
+			{
+				"name": "Button Pin",
+				"replace": "$set1_<id>",
+				"input_type": "range",
+				"range": "selection",
+				"items": [],
+				"value": "",
+				"board_items": {
+					"esp32": [
+						[
+							"0",
+							"BOOT button on the board (do not hold while powering on)"
+						],
+						[
+							"13",
+							"safe to use"
+						],
+						[
+							"14",
+							"safe to use"
+						],
+						[
+							"16",
+							"safe to use"
+						],
+						[
+							"17",
+							"safe to use"
+						],
+						[
+							"18",
+							"safe to use"
+						],
+						[
+							"19",
+							"safe to use"
+						],
+						[
+							"21",
+							"safe to use"
+						],
+						[
+							"22",
+							"safe to use"
+						],
+						[
+							"23",
+							"safe to use"
+						],
+						[
+							"25",
+							"safe to use"
+						],
+						[
+							"26",
+							"safe to use"
+						],
+						[
+							"27",
+							"safe to use"
+						],
+						[
+							"32",
+							"safe to use"
+						],
+						[
+							"33",
+							"safe to use"
+						]
+					]
+				}
+			}
+		]
+	},
+	"actions": [],
+	"triggers": [
+		{
+			"name": "button_<id> was pressed (once)",
+			"code": [
+				"static bool stable = false;",
+				"static bool last = false;",
+				"static unsigned long since = 0;",
+				"bool now = digitalRead(button_<id>_pin) == LOW;",
+				"if (now != last) {",
+				"\tlast = now;",
+				"\tsince = millis();",
+				"}",
+				"bool changed = millis() - since > 30 && now != stable;",
+				"if (changed) {",
+				"\tstable = now;",
+				"}",
+				"if (changed && stable) {",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": []
+		},
+		{
+			"name": "button_<id> was released (once)",
+			"code": [
+				"static bool stable = false;",
+				"static bool last = false;",
+				"static unsigned long since = 0;",
+				"bool now = digitalRead(button_<id>_pin) == LOW;",
+				"if (now != last) {",
+				"\tlast = now;",
+				"\tsince = millis();",
+				"}",
+				"bool changed = millis() - since > 30 && now != stable;",
+				"if (changed) {",
+				"\tstable = now;",
+				"}",
+				"if (changed && !stable) {",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": []
+		},
+		{
+			"name": "button_<id> is held down",
+			"code": [
+				"static bool stable = false;",
+				"static bool last = false;",
+				"static unsigned long since = 0;",
+				"bool now = digitalRead(button_<id>_pin) == LOW;",
+				"if (now != last) {",
+				"\tlast = now;",
+				"\tsince = millis();",
+				"}",
+				"bool changed = millis() - since > 30 && now != stable;",
+				"if (changed) {",
+				"\tstable = now;",
+				"}",
+				"if (stable) {",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": []
+		},
+		{
+			"name": "button_<id> is not pressed",
+			"code": [
+				"static bool stable = false;",
+				"static bool last = false;",
+				"static unsigned long since = 0;",
+				"bool now = digitalRead(button_<id>_pin) == LOW;",
+				"if (now != last) {",
+				"\tlast = now;",
+				"\tsince = millis();",
+				"}",
+				"bool changed = millis() - since > 30 && now != stable;",
+				"if (changed) {",
+				"\tstable = now;",
+				"}",
+				"if (!stable) {",
+				"\t<code_block>",
+				"}"
+			],
+			"selections": []
+		}
+	]
+}

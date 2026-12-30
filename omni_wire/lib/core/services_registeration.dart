@@ -2,6 +2,13 @@ import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart
 import 'package:omni_wire/services/app_previewer/app_preview_runner_service.dart';
 import 'package:omni_wire/presentation/viewmodels/embedded_code_builder_viewmodel.dart';
 import 'package:get_it/get_it.dart';
+import 'package:omni_wire/presentation/viewmodels/designer_viewmodel.dart';
+import 'package:omni_wire/services/app_project/app_project_service.dart';
+import 'package:omni_wire/services/app_project/app_project_service_imp.dart';
+import 'package:omni_wire/presentation/viewmodels/notifications_viewmodel.dart';
+import 'package:omni_wire/presentation/viewmodels/firmware_viewmodel.dart';
+import 'package:omni_wire/services/firmware/firmware_service.dart';
+import 'package:omni_wire/services/firmware/firmware_service_imp.dart';
 import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
 import 'package:omni_wire/presentation/viewmodels/app_builder_viewmodel.dart';
 import 'package:omni_wire/services/code_generator/code_generator_service.dart';
@@ -16,13 +23,29 @@ final GetIt serviceContainer = GetIt.instance;
 
 void registerServices() async {
   serviceContainer.registerLazySingleton(() => const App());
+  serviceContainer.registerLazySingleton(NotificationsViewmodel.new);
   serviceContainer.registerLazySingleton(AppPreviewRunnerService.new);
   serviceContainer.registerLazySingleton(AppPreviewProjectConfig.new);
+  serviceContainer.registerLazySingleton<AppProjectService>(
+    () => AppProjectServiceImp(serviceContainer.get()),
+  );
   serviceContainer.registerLazySingleton<ComponentsService>(
     () => ComponentsServiceImp(),
   );
   serviceContainer.registerLazySingleton<CodeGeneratorService>(
     () => CodeGeneratorServiceImp(),
+  );
+  serviceContainer.registerLazySingleton<FirmwareService>(
+    () => FirmwareServiceImp(serviceContainer.get()),
+  );
+  serviceContainer.registerLazySingleton(
+    () => FirmwareViewmodel(
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+    ),
   );
   serviceContainer.registerLazySingleton<ProjectServcie>(
     () => ProjectServiceLinux(),
@@ -31,6 +54,17 @@ void registerServices() async {
     () => AppBuilderViewModel(
       runner: serviceContainer.get(),
       projectConfig: serviceContainer.get(),
+      projectService: serviceContainer.get(),
+      appProjects: serviceContainer.get(),
+      shell: serviceContainer.get(),
+    ),
+  );
+
+  serviceContainer.registerLazySingleton(
+    () => DesignerViewmodel(
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
     ),
   );
 
@@ -39,6 +73,10 @@ void registerServices() async {
   );
 
   serviceContainer.registerLazySingleton<EmbeddedCodeBuilderViewmodel>(
-    () => EmbeddedCodeBuilderViewmodel(serviceContainer.get()),
+    () => EmbeddedCodeBuilderViewmodel(
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+    ),
   );
 }
