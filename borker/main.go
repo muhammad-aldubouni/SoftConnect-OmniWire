@@ -15,9 +15,11 @@ func main() {
 	var (
 		tcpAddr   = flag.String("tcp", "", "Plain MQTT listen address, e.g. :1883 (off by default: sends passwords unencrypted)")
 		tlsAddr   = flag.String("tls", ":8883", "MQTTS listen address (empty to disable)")
+		wsAddr    = flag.String("ws", "", "Plain WebSocket listen address for browsers, e.g. :8083 (sends passwords unencrypted)")
+		wssAddr   = flag.String("wss", "", "Secure WebSocket listen address for browsers, e.g. :8884")
 		certFile  = flag.String("cert", "certs/server.crt", "TLS certificate file")
 		keyFile   = flag.String("key", "certs/server.key", "TLS private key file")
-		noTLS     = flag.Bool("no-tls", false, "Disable TLS listener")
+		noTLS     = flag.Bool("no-tls", false, "Disable the TLS listeners (MQTTS and -wss)")
 		usersFile = flag.String("users", "users.json", "Users file")
 		addUser   = flag.String("add-user", "", "Add a user, print its password and exit")
 		topics    = flag.String("topics", "", "Comma-separated topic filters for -add-user (default devices/<name>/#)")
@@ -43,20 +45,20 @@ func main() {
 	if err != nil {
 		logger.Fatalf("load users (create one with -add-user NAME): %v", err)
 	}
-	cfg := broker.Config{TCPAddr: *tcpAddr, Auth: users.Auth, Topics: users.Topics}
+	cfg := broker.Config{TCPAddr: *tcpAddr, WSAddr: *wsAddr, Auth: users.Auth, Topics: users.Topics}
 
-	if !*noTLS && *tlsAddr != "" {
+	if !*noTLS && (*tlsAddr != "" || *wssAddr != "") {
 		cert, err := tls.LoadX509KeyPair(*certFile, *keyFile)
 		if err != nil {
 			logger.Fatalf("load TLS cert/key (run ./gen-certs.sh <host>): %v", err)
 		}
-		cfg.TLSAddr = *tlsAddr
+		cfg.TLSAddr, cfg.WSSAddr = *tlsAddr, *wssAddr
 		cfg.TLSConfig = &tls.Config{
 			Certificates: []tls.Certificate{cert},
 			MinVersion:   tls.VersionTLS12,
 		}
 	}
-	if cfg.TCPAddr == "" && cfg.TLSAddr == "" {
+	if cfg.TCPAddr == "" && cfg.TLSAddr == "" && cfg.WSAddr == "" && cfg.WSSAddr == "" {
 		logger.Fatal("no listener enabled")
 	}
 

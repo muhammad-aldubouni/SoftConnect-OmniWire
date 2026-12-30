@@ -18,7 +18,11 @@ type Config struct {
 	TCPAddr string
 	// TLSAddr is the MQTTS listen address (e.g. ":8883"). Leave empty to disable.
 	TLSAddr string
-	// TLSConfig is the TLS configuration for MQTTS. Required if TLSAddr is set.
+	// WSAddr serves MQTT over plain WebSocket (e.g. ":8083"). Empty disables it.
+	WSAddr string
+	// WSSAddr serves MQTT over WebSocket with TLS (e.g. ":8884"). Empty disables it.
+	WSSAddr string
+	// TLSConfig is the TLS configuration. Required if TLSAddr or WSSAddr is set.
 	TLSConfig *tls.Config
 	// Auth is an optional username/password validator. Return true to accept.
 	Auth func(username string, password []byte) bool
@@ -65,7 +69,7 @@ func New(cfg Config, logger *log.Logger) *Broker {
 // ListenAndServe starts all configured listeners (TCP and/or TLS) and blocks.
 func (b *Broker) ListenAndServe() error {
 	var wg sync.WaitGroup
-	errc := make(chan error, 2)
+	errc := make(chan error, 4)
 
 	if b.cfg.TCPAddr != "" {
 		wg.Add(1)
@@ -95,6 +99,32 @@ func (b *Broker) ListenAndServe() error {
 			}
 			b.logger.Printf("[MQTTS] Listening on %s (TLS)", b.cfg.TLSAddr)
 			b.acceptLoop(ln)
+		}()
+	}
+
+	for _, web := range []struct {
+		addr   string
+		secure bool
+	}{{b.cfg.WSAddr, false}, {b.cfg.WSSAddr, true}} {
+		if web.addr == "" {
+			continue
+		}
+		if web.secure && b.cfg.TLSConfig == nil {
+			return fmt.Errorf("WSSAddr set but TLSConfig is nil")
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ln, err := net.Listen("tcp", web.addr)
+			if err != nil {
+				errc <- fmt.Errorf("WebSocket listen: %w", err)
+				return
+			}
+			if web.secure {
+				ln = tls.NewListener(ln, b.cfg.TLSConfig)
+			}
+			b.logger.Printf("[WS]    Listening on %s (TLS: %v)", web.addr, web.secure)
+			errc <- b.ServeWebSocket(ln)
 		}()
 	}
 
