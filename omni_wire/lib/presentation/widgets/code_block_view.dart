@@ -34,7 +34,7 @@ class CodeBlockView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 4, 4, 10),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(EnterpriseColors.radius),
+        borderRadius: BorderRadius.circular(14),
         color: EnterpriseColors.panel,
         border: Border.all(color: EnterpriseColors.border),
       ),
@@ -78,7 +78,7 @@ class CodeBlockView extends StatelessWidget {
 
   Widget _input(Selection selection) {
     final style = GoogleFonts.jetBrainsMono(
-      color: EnterpriseColors.equalColor,
+      color: EnterpriseColors.textBright,
       fontSize: 12,
     );
     final isChoice = selection.range == 'selection';

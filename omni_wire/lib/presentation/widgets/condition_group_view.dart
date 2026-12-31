@@ -25,14 +25,13 @@ class ConditionGroupView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = operation == .and
-        ? EnterpriseColors.operatorAnd
-        : EnterpriseColors.operatorOr;
+    final and = operation == .and;
+    final color = and ? EnterpriseColors.andLine : EnterpriseColors.orLine;
+    final fill = and ? EnterpriseColors.selected : EnterpriseColors.operatorOr;
     return Container(
       decoration: BoxDecoration(
         border: BoxBorder.all(width: 1.5, color: color),
-        borderRadius: BorderRadius.circular(EnterpriseColors.radius),
-        color: EnterpriseColors.bg,
+        borderRadius: BorderRadius.circular(EnterpriseColors.cardRadius),
       ),
       padding: const EdgeInsets.all(10),
       child: Column(
@@ -46,13 +45,13 @@ class ConditionGroupView extends StatelessWidget {
             children: [
               ElevatedButton(
                 style: ButtonStyle(
-                  backgroundColor: WidgetStatePropertyAll(color),
+                  backgroundColor: WidgetStatePropertyAll(fill),
                 ),
                 onPressed: onToggle,
                 child: Text(
                   operation == .and ? "AND" : "OR",
                   style: GoogleFonts.jetBrainsMono(
-                    color: Colors.white,
+                    color: and ? EnterpriseColors.onSelected : Colors.white,
                     fontWeight: .w700,
                   ),
                 ),

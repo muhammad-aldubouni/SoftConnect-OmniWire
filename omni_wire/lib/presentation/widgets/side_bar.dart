@@ -1,7 +1,8 @@
 import "package:omni_wire/core/themeing/themes.dart";
 import "package:omni_wire/presentation/widgets/resizeable_container.dart";
 import "package:state_shell/material.dart";
-import "package:google_fonts/google_fonts.dart";
+import "package:omni_wire/presentation/widgets/glass.dart";
+import "package:omni_wire/presentation/widgets/sidebar_nav.dart";
 
 Widget buildRightSidebar(
   BuildContext context, {
@@ -9,57 +10,23 @@ Widget buildRightSidebar(
   Widget? child,
 }) {
   return Padding(
-    padding: const EdgeInsets.all(10),
+    padding: const EdgeInsets.only(left: 12),
     child: ResizableContainer(
-      decoration: BoxDecoration(
-        color: EnterpriseColors.surface,
-        border: Border.all(style: .solid, color: EnterpriseColors.border),
-        borderRadius: BorderRadius.circular(EnterpriseColors.radius),
-      ),
-      child: SizedBox(
+      decoration: const BoxDecoration(),
+      child: GlassPanel(
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
           children: [
-            // Inspector Title Header
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: EnterpriseColors.surface,
-                borderRadius: BorderRadius.circular(EnterpriseColors.radius),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.tune,
-                    size: 16,
-                    color: EnterpriseColors.textBright,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    title,
-                    style: GoogleFonts.jetBrainsMono(
-                      fontSize: 14,
-                      color: EnterpriseColors.textBright,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
+            Row(
+              spacing: 6,
+              children: [
+                Icon(Icons.tune, size: 16, color: EnterpriseColors.textMuted),
+                Expanded(child: navHeading(title)),
+              ],
             ),
-
-            // Inspector Property Form Body
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: EnterpriseColors.bg,
-                  borderRadius: BorderRadius.circular(EnterpriseColors.radius),
-                ),
-                child: child,
-              ),
-            ),
-
-            Divider(height: 1, color: EnterpriseColors.border),
+            if (child != null) Expanded(child: child),
           ],
         ),
       ),

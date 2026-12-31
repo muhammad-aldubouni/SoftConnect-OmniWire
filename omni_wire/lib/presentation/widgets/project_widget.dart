@@ -1,4 +1,5 @@
 import 'package:omni_wire/core/enums/board.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -53,7 +54,7 @@ class ProjectWidget extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 38, maxWidth: 210),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: EnterpriseColors.bg,
+            color: EnterpriseColors.field,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: EnterpriseColors.panel),
           ),
@@ -222,7 +223,7 @@ class _CreateProjectDialogState extends State<_CreateProjectDialog> {
                   labelStyle: TextStyle(color: EnterpriseColors.textMuted),
                   hintStyle: TextStyle(color: EnterpriseColors.textMuted),
                   filled: true,
-                  fillColor: EnterpriseColors.bg,
+                  fillColor: EnterpriseColors.field,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(color: EnterpriseColors.panel),

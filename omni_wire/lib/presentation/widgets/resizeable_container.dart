@@ -52,8 +52,9 @@ class _ResizableContainerState extends State<ResizableContainer> {
                   cursor: SystemMouseCursors.resizeLeftRight,
                   child: Container(
                     height: MediaQuery.of(context).size.height * 0.8,
-                    width: 10,
-                    color: Colors.transparent,
+                    width: 12,
+                    // The grip, so the edge can be found.
+                    child: const Center(child: _Grip()),
                   ),
                 ),
               ),
@@ -63,4 +64,18 @@ class _ResizableContainerState extends State<ResizableContainer> {
       ],
     );
   }
+}
+
+class _Grip extends StatelessWidget {
+  const _Grip();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 3,
+    height: 44,
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.35),
+      borderRadius: BorderRadius.circular(3),
+    ),
+  );
 }

@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:state_shell/material.dart';
 import 'package:omni_wire/core/themeing/themes.dart';
+import 'package:omni_wire/presentation/widgets/glass.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:webview_all/webview_all.dart';
 import 'package:webview_all_linux/webview_all_linux.dart'
@@ -127,13 +128,7 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: EnterpriseColors.panel,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: EnterpriseColors.border, width: 1.5),
-      ),
+    return GlassPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -146,67 +141,66 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
 
   Widget _buildToolbar() {
     return Container(
-      height: 54,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      // Two rows: the sizes do not fit beside the zoom in a narrow canvas.
+      padding: const EdgeInsets.fromLTRB(16, 6, 10, 10),
       decoration: BoxDecoration(
-        color: EnterpriseColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         border: Border(
           bottom: BorderSide(color: EnterpriseColors.border, width: 1.5),
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
         children: [
-          Icon(Icons.devices, size: 17, color: EnterpriseColors.selected),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              'RESPONSIVE PREVIEW',
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.jetBrainsMono(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: EnterpriseColors.textBright,
-                letterSpacing: 0.7,
+          Row(
+            children: [
+              Icon(Icons.devices, size: 17, color: EnterpriseColors.selected),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'RESPONSIVE PREVIEW',
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.jetBrainsMono(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: EnterpriseColors.textBright,
+                    letterSpacing: 0.7,
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  for (var index = 0; index < _viewports.length; index++)
-                    _buildViewportSelector(index, _viewports[index]),
-                ],
+              const SizedBox(width: 8),
+              _zoomButton(Icons.remove, 'Zoom out', () => _zoomBy(1 / 1.25)),
+              SizedBox(
+                width: 42,
+                child: Text(
+                  '${(_scale * 100).round()}%',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.jetBrainsMono(
+                    fontSize: 10,
+                    color: EnterpriseColors.textMuted,
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          _zoomButton(Icons.remove, 'Zoom out', () => _zoomBy(1 / 1.25)),
-          SizedBox(
-            width: 42,
-            child: Text(
-              '${(_scale * 100).round()}%',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.jetBrainsMono(
-                fontSize: 10,
-                color: EnterpriseColors.textMuted,
+              _zoomButton(Icons.add, 'Zoom in', () => _zoomBy(1.25)),
+              _zoomButton(
+                Icons.fit_screen,
+                'Fit to canvas',
+                () => setState(() => _zoom = null),
               ),
-            ),
+              _buildActionButton(
+                icon: Icons.refresh,
+                semanticLabel: 'Hot reload app',
+                onTap: _reloadPreview,
+              ),
+            ],
           ),
-          _zoomButton(Icons.add, 'Zoom in', () => _zoomBy(1.25)),
-          _zoomButton(
-            Icons.fit_screen,
-            'Fit to canvas',
-            () => setState(() => _zoom = null),
-          ),
-          _buildActionButton(
-            icon: Icons.refresh,
-            semanticLabel: 'Hot reload app',
-            onTap: _reloadPreview,
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var index = 0; index < _viewports.length; index++)
+                _buildViewportSelector(index, _viewports[index]),
+            ],
           ),
         ],
       ),
@@ -377,54 +371,49 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
 
   Widget _buildViewportSelector(int index, _PreviewViewport viewport) {
     final isSelected = selectedViewportIndex == index;
-    return Padding(
-      padding: const EdgeInsets.only(left: 6),
-      child: GestureDetector(
-        onTap: () => setState(() {
-          selectedViewportIndex = index;
-          _zoom = null;
-        }),
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-            decoration: BoxDecoration(
+    return GestureDetector(
+      onTap: () => setState(() {
+        selectedViewportIndex = index;
+        _zoom = null;
+      }),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? EnterpriseColors.selected.withAlpha(35)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
               color: isSelected
-                  ? EnterpriseColors.selected.withAlpha(35)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
+                  ? EnterpriseColors.selected
+                  : EnterpriseColors.border,
+              width: 1.5,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                viewport.icon,
+                size: 16,
                 color: isSelected
                     ? EnterpriseColors.selected
-                    : EnterpriseColors.border,
-                width: 1.5,
+                    : EnterpriseColors.textMuted,
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  viewport.icon,
-                  size: 16,
+              const SizedBox(width: 8),
+              Text(
+                '${viewport.name} ${viewport.width}×${viewport.height}',
+                style: GoogleFonts.jetBrainsMono(
+                  fontSize: 10,
                   color: isSelected
-                      ? EnterpriseColors.selected
+                      ? EnterpriseColors.textBright
                       : EnterpriseColors.textMuted,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  '${viewport.name} ${viewport.width}×${viewport.height}',
-                  style: GoogleFonts.jetBrainsMono(
-                    fontSize: 10,
-                    color: isSelected
-                        ? EnterpriseColors.textBright
-                        : EnterpriseColors.textMuted,
-                    fontWeight: isSelected
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

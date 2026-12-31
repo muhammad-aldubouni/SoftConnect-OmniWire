@@ -14,10 +14,10 @@ class Button extends StatelessWidget {
       child: OutlinedButton.icon(
         style: OutlinedButton.styleFrom(
           side: BorderSide(
-            color: EnterpriseColors.selected,
+            color: EnterpriseColors.border,
             style: BorderStyle.solid,
           ),
-          backgroundColor: EnterpriseColors.buttonColor,
+          backgroundColor: EnterpriseColors.field,
           foregroundColor: EnterpriseColors.textBright,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         ),

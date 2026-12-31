@@ -37,12 +37,24 @@ Widget componentPanel(EmbeddedCodeBuilderViewmodel vm) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                component.componentName,
-                style: GoogleFonts.jetBrainsMono(
-                  color: EnterpriseColors.textBright,
-                  fontWeight: FontWeight.bold,
-                ),
+              Row(
+                spacing: 6,
+                children: [
+                  Icon(
+                    Icons.developer_board,
+                    size: 16,
+                    color: EnterpriseColors.textBright,
+                  ),
+                  Expanded(
+                    child: Text(
+                      component.componentName,
+                      style: GoogleFonts.jetBrainsMono(
+                        color: EnterpriseColors.textBright,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 6),
               // The setup block's remove button removes the component.

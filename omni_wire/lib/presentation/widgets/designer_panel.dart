@@ -198,7 +198,7 @@ Widget _tile({
       ? EnterpriseColors.selected.withAlpha(35)
       : EnterpriseColors.panel,
   shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(EnterpriseColors.radius),
+    borderRadius: BorderRadius.circular(EnterpriseColors.cardRadius),
     side: BorderSide(
       color: selected ? EnterpriseColors.selected : EnterpriseColors.border,
     ),

@@ -21,7 +21,7 @@ class EmbeddedCodeBuilder extends StatelessWidget {
           children: [
             if (vm.loadError.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: SelectableText(
                   vm.loadError,
                   style: TextStyle(color: EnterpriseColors.danger),
@@ -32,7 +32,8 @@ class EmbeddedCodeBuilder extends StatelessWidget {
                   ? const EmptyState(
                       icon: Icons.folder_open,
                       title: 'No project open',
-                      hint: 'Create or open one from the menu at the top right.',
+                      hint:
+                          'Create or open one from the menu at the top right.',
                     )
                   : Row(
                       // A new project gets new input fields.

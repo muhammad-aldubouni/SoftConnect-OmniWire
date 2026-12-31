@@ -1,3 +1,9 @@
+import 'package:omni_wire/presentation/viewmodels/appearance_viewmodel.dart';
+import 'package:omni_wire/presentation/views/about.dart';
+import 'package:omni_wire/presentation/views/appearance.dart';
+import 'package:omni_wire/presentation/widgets/glass.dart';
+import 'package:omni_wire/presentation/widgets/product_logo.dart';
+import 'package:omni_wire/presentation/widgets/sidebar_nav.dart';
 import 'package:omni_wire/services/project/project_servcie.dart';
 
 import 'dart:async';
@@ -32,6 +38,7 @@ class IDEShell extends StatefulWidget {
 
 class _IDEShellState extends State<IDEShell> {
   late final IdeShellViewmodel vm;
+  final AppearanceViewmodel appearance = serviceContainer.get();
   late final AppLifecycleListener _lifecycle;
   bool _appKept = false;
   String? _appProject;
@@ -63,44 +70,105 @@ class _IDEShellState extends State<IDEShell> {
   Widget build(BuildContext context) {
     // Children are not const, so a theme change repaints all of them.
     Theme.of(context);
-    return ColoredBox(
-      color: EnterpriseColors.bg,
-      child: Stack(
-        children: [
-          Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: buildCanvasHeader(context, vm),
+    return Backdrop(
+      child: ListenableBuilder(
+        listenable: appearance,
+        builder: (context, _) => Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  SizedBox(
+                    width: 208,
+                    child: Observer(
+                      notifier: vm.tabsState,
+                      builder: _navigation,
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 12,
+                      children: [
+                        buildCanvasHeader(context, vm),
+                        ProgressStrip(
+                          firmware: serviceContainer.get(),
+                          preview: serviceContainer.get(),
+                        ),
+                        Expanded(
+                          child: Observer(
+                            notifier: vm.tabsState,
+                            builder: _body,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              ProgressStrip(
-                firmware: serviceContainer.get(),
-                preview: serviceContainer.get(),
-              ),
-              Expanded(
-                child: Observer(notifier: vm.tabsState, builder: _body),
-              ),
-            ],
-          ),
-          Positioned(
-            // Centred, so a lasting error does not cover a button.
-            top: 72,
-            left: 0,
-            right: 0,
-            child: Align(
-              alignment: Alignment.topCenter,
+            ),
+            Positioned(
+              // On the right: the app preview, drawn above Flutter, would hide
+              // a notice in the middle.
+              top: 80,
+              right: 24,
               child: NotificationHost(vm: serviceContainer.get()),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
+  bool _shown(int tab) => vm.tabsState.data[tab];
+
+  bool get _inSettings => _shown(2) || _shown(4) || _shown(5) || _shown(6);
+
+  Widget _navigation() => GlassPanel(
+    padding: const EdgeInsets.all(12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+          child: Row(
+            spacing: 10,
+            children: [const ProductLogo(), _ProductName()],
+          ),
+        ),
+        navHeading('Work'),
+        NavItem(
+          'Controller Behavior',
+          Icons.account_tree,
+          _shown(0),
+          vm.viewEmbeddedCodeBuilder,
+        ),
+        NavItem(
+          'App Builder',
+          Icons.phone_android,
+          _shown(1),
+          vm.viewAppBuilder,
+        ),
+        NavItem('Firmware', Icons.memory, _shown(3), vm.viewFirmware),
+        const Spacer(),
+        NavItem(
+          'Settings',
+          Icons.settings_outlined,
+          _inSettings,
+          vm.viewConnection,
+        ),
+      ],
+    ),
+  );
+
   /// App Builder, once opened, stays alive behind the other tabs: its preview
   /// keeps the page, scroll position and zoom. Another project drops it.
   Widget _body() {
-    final showApp = vm.tabsState.data[1];
+    final showApp = _shown(1);
     final project = serviceContainer.get<ProjectServcie>().projectDirectory;
     if (showApp) {
       _appKept = true;
@@ -120,17 +188,92 @@ class _IDEShellState extends State<IDEShell> {
               child: Column(children: [AppBuilder()]),
             ),
           ),
-        if (!showApp) Column(children: [_tab()]),
+        if (!showApp) _entering(_inSettings ? _settings() : _workTab()),
       ],
     );
   }
 
-  Widget _tab() {
-    if (vm.tabsState.data[0]) return EmbeddedCodeBuilder();
-    if (vm.tabsState.data[2]) return Connection();
-    if (vm.tabsState.data[3]) return Firmware();
-    if (vm.tabsState.data[4]) return Broker();
-    return Expanded(child: _startScreen());
+  /// A short rise and fade when a page opens. App Builder has none: its
+  /// preview is drawn above Flutter and cannot follow.
+  Widget _entering(Widget child) => TweenAnimationBuilder<double>(
+    key: ValueKey(vm.tabsState.data.indexOf(true)),
+    tween: Tween(begin: 0, end: 1),
+    duration: appearance.animations && !MediaQuery.disableAnimationsOf(context)
+        ? const Duration(milliseconds: 220)
+        : Duration.zero,
+    curve: Curves.easeOut,
+    builder: (context, shown, child) => Opacity(
+      opacity: shown,
+      child: Transform.translate(
+        offset: Offset(0, 8 * (1 - shown)),
+        child: child,
+      ),
+    ),
+    child: child,
+  );
+
+  Widget _workTab() {
+    if (_shown(0)) return Column(children: [EmbeddedCodeBuilder()]);
+    if (_shown(3)) return Column(children: [Firmware()]);
+    return GlassPanel(child: _startScreen());
+  }
+
+  Widget _settings() {
+    final (title, page) = _shown(4)
+        ? ('Broker', Column(children: [Broker()]))
+        : _shown(5)
+        ? ('Appearance', Appearance())
+        : _shown(6)
+        ? ('About', About())
+        : ('Connection', Column(children: [Connection()]));
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        SizedBox(
+          width: 190,
+          child: GlassPanel(
+            padding: const EdgeInsets.all(12),
+            child: ListView(
+              children: [
+                navHeading('This project'),
+                NavItem('Connection', Icons.wifi, _shown(2), vm.viewConnection),
+                NavItem('Broker', Icons.dns_outlined, _shown(4), vm.viewBroker),
+                navHeading('OmniWire'),
+                NavItem(
+                  'Appearance',
+                  Icons.palette_outlined,
+                  _shown(5),
+                  vm.viewAppearance,
+                ),
+                NavItem('About', Icons.info_outline, _shown(6), vm.viewAbout),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: GlassPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      color: EnterpriseColors.textBright,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Expanded(child: page),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _startScreen() => Builder(
@@ -155,4 +298,21 @@ class _IDEShellState extends State<IDEShell> {
       ],
     ),
   );
+}
+
+class _ProductName extends StatelessWidget {
+  const _ProductName();
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // repaint when the theme changes
+    return Text(
+      'OmniWire',
+      style: TextStyle(
+        color: EnterpriseColors.textBright,
+        fontSize: 16,
+        fontWeight: FontWeight.w800,
+      ),
+    );
+  }
 }

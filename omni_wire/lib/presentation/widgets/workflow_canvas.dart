@@ -7,6 +7,7 @@ import "package:omni_wire/domain/entities/workflow.dart";
 import "package:omni_wire/presentation/widgets/block_menu.dart";
 import "package:omni_wire/presentation/widgets/button.dart";
 import "package:omni_wire/presentation/widgets/empty_state.dart";
+import "package:omni_wire/presentation/widgets/glass.dart";
 import "package:omni_wire/presentation/viewmodels/embedded_code_builder_viewmodel.dart";
 import "package:state_shell/material.dart";
 import "package:google_fonts/google_fonts.dart";
@@ -15,10 +16,9 @@ import 'package:omni_wire/presentation/widgets/code_block_view.dart';
 
 Widget workflowCanvas(EmbeddedCodeBuilderViewmodel vm) {
   final workflows = vm.project!.workflows;
-  return Container(
-    color: EnterpriseColors.bg,
-    padding: const EdgeInsets.only(left: 10, right: 14),
+  return GlassPanel(
     child: ListView(
+      padding: const EdgeInsets.all(14),
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -39,15 +39,23 @@ Widget workflowCanvas(EmbeddedCodeBuilderViewmodel vm) {
   );
 }
 
-Widget _title(String text, Color color) => Padding(
+Widget _title(String text, Color color, [IconData? icon]) => Padding(
   padding: const EdgeInsets.only(bottom: 10),
-  child: Text(
-    text,
-    style: GoogleFonts.jetBrainsMono(
-      fontSize: 14,
-      fontWeight: FontWeight.bold,
-      color: color,
-    ),
+  child: Row(
+    spacing: 6,
+    children: [
+      if (icon != null) Icon(icon, size: 16, color: color),
+      Flexible(
+        child: Text(
+          text,
+          style: GoogleFonts.jetBrainsMono(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+      ),
+    ],
   ),
 );
 
@@ -56,11 +64,7 @@ Widget _workflow(EmbeddedCodeBuilderViewmodel vm, Workflow workflow) {
     key: ObjectKey(workflow),
     margin: const EdgeInsets.symmetric(vertical: 12),
     padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: EnterpriseColors.surface,
-      borderRadius: BorderRadius.circular(EnterpriseColors.radius),
-      border: Border.all(color: EnterpriseColors.border),
-    ),
+    decoration: cardBox(),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -69,7 +73,10 @@ Widget _workflow(EmbeddedCodeBuilderViewmodel vm, Workflow workflow) {
             Expanded(child: _title(workflow.name, EnterpriseColors.textBright)),
             IconButton(
               tooltip: 'Delete workflow',
-              icon: Icon(Icons.delete, color: EnterpriseColors.textMuted),
+              icon: Icon(
+                Icons.delete_outline,
+                color: EnterpriseColors.textMuted,
+              ),
               onPressed: () => vm.removeWorkflow(workflow),
             ),
           ],
@@ -83,7 +90,7 @@ Widget _workflow(EmbeddedCodeBuilderViewmodel vm, Workflow workflow) {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _title('WHEN', EnterpriseColors.operatorAnd),
+                  _title('WHEN', EnterpriseColors.when, Icons.bolt),
                   _group(vm, workflow.conditions, null),
                 ],
               ),
@@ -94,7 +101,11 @@ Widget _workflow(EmbeddedCodeBuilderViewmodel vm, Workflow workflow) {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 10,
                 children: [
-                  _title('THEN', EnterpriseColors.actionAccent),
+                  _title(
+                    'THEN',
+                    EnterpriseColors.actionAccent,
+                    Icons.play_arrow,
+                  ),
                   for (final action in workflow.actions)
                     _block(vm, action, () => vm.removeAction(workflow, action)),
                   Align(

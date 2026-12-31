@@ -1,4 +1,6 @@
 import 'package:omni_wire/domain/entities/connection_settings.dart';
+import 'package:omni_wire/presentation/viewmodels/appearance_viewmodel.dart';
+import 'package:omni_wire/presentation/views/about.dart';
 import 'package:omni_wire/services/provision/provision_service.dart';
 
 import 'dart:io';
@@ -229,6 +231,7 @@ void main() {
     expect(find.text('value of Fan'), findsOneWidget);
 
     // The project's own broker, saved in its folder.
+    await tap(find.text('Settings'));
     await tap(find.text('Broker'));
     expect(find.text('Stopped'), findsOneWidget);
     await tap(find.text('Save'));
@@ -264,6 +267,18 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
+
+    // The IDE's own settings.
+    await tap(find.text('Appearance'));
+    await tap(find.byType(Switch).at(1));
+    expect(serviceContainer.get<AppearanceViewmodel>().glassPanels, isFalse);
+    await tap(find.byType(Switch).at(1));
+    await tap(find.text('About'));
+    expect(find.text('Version ${About.version}'), findsOneWidget);
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains('version: ${About.version}'),
+    );
 
     final out = Platform.environment['SKETCH_DIR'];
     if (out != null) {

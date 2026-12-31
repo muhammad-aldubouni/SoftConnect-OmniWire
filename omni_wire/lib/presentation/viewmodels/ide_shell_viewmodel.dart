@@ -10,7 +10,9 @@ class IdeShellViewmodel extends ChangeNotifier {
 
   final ProjectServcie projectService;
 
-  var tabsState = [false, false, false, false, false].toNotifier<List<bool>>();
+  /// Code, app, connection, firmware, broker, appearance, about.
+  static const _tabs = 7;
+  var tabsState = List.filled(_tabs, false).toNotifier<List<bool>>();
   Project? currentProject;
 
   Future<Result<Project>> loadProject() async {
@@ -33,23 +35,20 @@ class IdeShellViewmodel extends ChangeNotifier {
 
   Result<bool> saveProject() => projectService.saveProject(currentProject);
 
-  void viewEmbeddedCodeBuilder() => tabsState.update((value) {
-    List<bool> newList = List.from(value.map((ele) => ele = false).toList());
-    newList[0] = true;
-    return newList;
-  });
+  void viewEmbeddedCodeBuilder() => _view(0);
 
-  void viewAppBuilder() => tabsState.update((value) {
-    List<bool> newList = List.from(value.map((ele) => ele = false).toList());
-    newList[1] = true;
-    return newList;
-  });
+  void viewAppBuilder() => _view(1);
 
-  void viewConnection() => tabsState.update((_) => [false, false, true, false, false]);
+  void viewConnection() => _view(2);
 
-  void viewFirmware() =>
-      tabsState.update((_) => [false, false, false, true, false]);
+  void viewFirmware() => _view(3);
 
-  void viewBroker() =>
-      tabsState.update((_) => [false, false, false, false, true]);
+  void viewBroker() => _view(4);
+
+  void viewAppearance() => _view(5);
+
+  void viewAbout() => _view(6);
+
+  void _view(int tab) =>
+      tabsState.update((_) => [for (var i = 0; i < _tabs; i++) i == tab]);
 }

@@ -97,100 +97,108 @@ class _ConnectionFormState extends State<ConnectionForm> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(12),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              FormCard('Wi-Fi', [
-                formField('Wi-Fi name', wifiName),
-                formField('Wi-Fi password', wifiPassword, hidden: true),
-                formNote('The ESP32 joins 2.4 GHz networks only.'),
-              ]),
-              SwitchRow(
-                'Use my own broker',
-                custom,
-                (on) => setState(() => custom = on),
-              ),
-              if (!custom)
-                formNote(
-                  'Just enter the Wi-Fi and upload. OmniWire runs the broker '
-                  'on this computer and gives the board and the app their '
-                  'logins. Keep them on the same network as this computer.',
-                )
-              else
-                FormCard('Broker', [
-                  formField(
-                    'Server',
-                    host,
-                    hint: '192.168.1.10 or mqtt.example.com',
-                  ),
-                  if (addresses.isNotEmpty)
-                    Wrap(
-                      spacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        formNote('This computer:'),
-                        for (final address in addresses)
-                          ActionChip(
-                            label: Text(address),
-                            onPressed: () => host.text = address,
-                          ),
-                      ],
+    return SettingsPage(
+      children: [
+        FormCard(icon: Icons.wifi, 'Wi-Fi', [
+          formField('Wi-Fi name', wifiName),
+          formField('Wi-Fi password', wifiPassword, hidden: true),
+          formNote('The ESP32 joins 2.4 GHz networks only.'),
+        ]),
+        SwitchRow(
+          'Use my own broker',
+          custom,
+          (on) => setState(() => custom = on),
+        ),
+        if (!custom)
+          formNote(
+            'Just enter the Wi-Fi and upload. OmniWire runs the broker '
+            'on this computer and gives the board and the app their '
+            'logins. Keep them on the same network as this computer.',
+          )
+        else
+          FormCard(icon: Icons.dns_outlined, 'Broker', [
+            formField('Server', host, hint: '192.168.1.10 or mqtt.example.com'),
+            if (addresses.isNotEmpty)
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  formNote('This computer:'),
+                  for (final address in addresses)
+                    ActionChip(
+                      label: Text(address),
+                      onPressed: () => host.text = address,
                     ),
-                  formField('Port', port),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Encrypted (MQTTS)',
-                          style: TextStyle(color: EnterpriseColors.textBright),
-                        ),
-                      ),
-                      Switch(
-                        value: secure,
-                        onChanged: (on) => setState(() {
-                          secure = on;
-                          // Follow the usual port unless another was typed.
-                          if (port.text == (on ? '1883' : '8883')) {
-                            port.text = on ? '8883' : '1883';
-                          }
-                        }),
-                      ),
-                    ],
-                  ),
-                  if (secure)
-                    formField(
-                      'CA certificate (the text of ca.crt)',
-                      caCertificate,
-                      hint: '-----BEGIN CERTIFICATE-----',
-                      lines: 5,
-                    ),
-                  formField('Board username', username, hint: 'board'),
-                  formField('Board password', password, hidden: true),
-                ]),
-              formNote(
-                'Passwords are saved unencrypted in the project folder, on the '
-                'board and in the app.',
+                ],
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  onPressed: save,
-                  icon: const Icon(Icons.save_outlined, size: 18),
-                  label: const Text('Save'),
+            formField('Port', port),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Encrypted (MQTTS)',
+                    style: TextStyle(color: EnterpriseColors.textBright),
+                  ),
                 ),
+                Switch(
+                  value: secure,
+                  onChanged: (on) => setState(() {
+                    secure = on;
+                    // Follow the usual port unless another was typed.
+                    if (port.text == (on ? '1883' : '8883')) {
+                      port.text = on ? '8883' : '1883';
+                    }
+                  }),
+                ),
+              ],
+            ),
+            if (secure)
+              formField(
+                'CA certificate (the text of ca.crt)',
+                caCertificate,
+                hint: '-----BEGIN CERTIFICATE-----',
+                lines: 5,
               ),
-            ],
+            formField('Board username', username, hint: 'board'),
+            formField('Board password', password, hidden: true),
+          ]),
+        formNote(
+          'Passwords are saved unencrypted in the project folder, on the '
+          'board and in the app.',
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton.icon(
+            onPressed: save,
+            icon: const Icon(Icons.save_outlined, size: 18),
+            label: const Text('Save'),
           ),
         ),
-      ),
+      ],
     );
   }
+}
+
+/// The column of cards of a settings page.
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: children,
+        ),
+      ),
+    ),
+  );
 }
 
 /// A setting that is on or off.

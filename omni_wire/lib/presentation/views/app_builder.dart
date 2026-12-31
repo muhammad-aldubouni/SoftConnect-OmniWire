@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:state_shell/material.dart';
 import 'package:omni_wire/core/services_registeration.dart';
-import 'package:omni_wire/core/themeing/themes.dart';
 import 'package:omni_wire/presentation/viewmodels/app_builder_viewmodel.dart';
 import 'package:omni_wire/presentation/viewmodels/designer_viewmodel.dart';
 import 'package:omni_wire/presentation/widgets/designer_panel.dart';
@@ -72,11 +71,7 @@ class _AppBuilderState extends State<AppBuilder> {
       );
     }
     return Expanded(
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(EnterpriseColors.radius),
-          color: EnterpriseColors.bg,
-        ),
+      child: SizedBox.expand(
         child: Row(
           children: [
             Expanded(

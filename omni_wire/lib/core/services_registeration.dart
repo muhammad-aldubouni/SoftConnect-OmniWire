@@ -1,3 +1,4 @@
+import 'package:omni_wire/presentation/viewmodels/appearance_viewmodel.dart';
 import 'package:omni_wire/services/provision/provision_service.dart';
 import 'package:omni_wire/services/provision/provision_service_imp.dart';
 import 'package:omni_wire/presentation/viewmodels/broker_viewmodel.dart';
@@ -30,6 +31,7 @@ import 'package:state_shell/app_shell.dart';
 final GetIt serviceContainer = GetIt.instance;
 
 void registerServices() async {
+  serviceContainer.registerLazySingleton(AppearanceViewmodel.new);
   serviceContainer.registerLazySingleton(() => const App());
   serviceContainer.registerLazySingleton(NotificationsViewmodel.new);
   serviceContainer.registerLazySingleton(AppPreviewRunnerService.new);

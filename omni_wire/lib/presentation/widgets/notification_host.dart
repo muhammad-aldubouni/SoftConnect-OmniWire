@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:omni_wire/core/themeing/themes.dart';
 import 'package:omni_wire/presentation/viewmodels/notifications_viewmodel.dart';
 import 'package:state_shell/material.dart';
@@ -42,46 +44,51 @@ class NotificationHost extends StatelessWidget {
       key: key,
       tween: Tween(begin: 0, end: 1),
       duration: NotificationsViewmodel.fade,
-      builder: (context, shown, child) =>
-          Transform.translate(offset: Offset(0, -16 * (1 - shown)), child: child),
+      builder: (context, shown, child) => Transform.translate(
+        offset: Offset(0, -16 * (1 - shown)),
+        child: child,
+      ),
       child: AnimatedOpacity(
         opacity: notice.closing ? 0 : 1,
         duration: NotificationsViewmodel.fade,
         child: Semantics(
           liveRegion: true,
           child: Material(
-            color: EnterpriseColors.surface,
+            color: EnterpriseColors.surface.withValues(alpha: 0.92),
             elevation: 6,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(EnterpriseColors.radius),
               side: BorderSide(color: EnterpriseColors.border),
             ),
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border(left: BorderSide(color: color, width: 4)),
-              ),
-              padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
-              child: Row(
-                children: [
-                  Icon(icon, color: color),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      notice.message,
-                      maxLines: 6,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: EnterpriseColors.textPrimary),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border(left: BorderSide(color: color, width: 4)),
+                ),
+                padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+                child: Row(
+                  children: [
+                    Icon(icon, color: color),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        notice.message,
+                        maxLines: 6,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: EnterpriseColors.textPrimary),
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Dismiss',
-                    iconSize: 18,
-                    color: EnterpriseColors.textMuted,
-                    onPressed: () => vm.dismiss(notice),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: 'Dismiss',
+                      iconSize: 18,
+                      color: EnterpriseColors.textMuted,
+                      onPressed: () => vm.dismiss(notice),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

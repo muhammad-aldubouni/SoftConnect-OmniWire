@@ -5,6 +5,7 @@ import 'package:omni_wire/core/services_registeration.dart';
 import 'package:omni_wire/core/themeing/themes.dart';
 import 'package:omni_wire/presentation/viewmodels/firmware_viewmodel.dart';
 import 'package:omni_wire/presentation/widgets/empty_state.dart';
+import 'package:omni_wire/presentation/widgets/glass.dart';
 import 'package:state_shell/material.dart';
 
 /// The generated sketch, with compile and upload.
@@ -34,10 +35,10 @@ class _FirmwareState extends State<Firmware> {
           final sketch = vm.preview();
           final ready = !vm.busy && sketch.error.isEmpty;
           return Padding(
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 10,
+              spacing: 12,
               children: [
                 _card(
                   Wrap(
@@ -140,11 +141,7 @@ class _FirmwareState extends State<Firmware> {
     ),
   );
 
-  BoxDecoration get _box => BoxDecoration(
-    color: EnterpriseColors.surface,
-    borderRadius: BorderRadius.circular(EnterpriseColors.radius),
-    border: Border.all(color: EnterpriseColors.border),
-  );
+  BoxDecoration get _box => cardBox().copyWith(color: EnterpriseColors.glass);
 
   Widget _card(Widget child) => Container(
     decoration: _box,
@@ -164,13 +161,23 @@ class _FirmwareState extends State<Firmware> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-          child: Text(
-            title,
-            style: TextStyle(
-              color: EnterpriseColors.textMuted,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
+          child: Row(
+            spacing: 6,
+            children: [
+              Icon(
+                title == 'sketch.ino' ? Icons.code : Icons.terminal,
+                size: 16,
+                color: EnterpriseColors.textMuted,
+              ),
+              Text(
+                title,
+                style: TextStyle(
+                  color: EnterpriseColors.textMuted,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
+              ),
+            ],
           ),
         ),
         Divider(height: 1, color: EnterpriseColors.border),

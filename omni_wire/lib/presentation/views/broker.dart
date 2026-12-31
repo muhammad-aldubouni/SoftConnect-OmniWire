@@ -7,6 +7,7 @@ import 'package:omni_wire/core/themeing/themes.dart';
 import 'package:omni_wire/domain/entities/broker_settings.dart';
 import 'package:omni_wire/presentation/viewmodels/broker_viewmodel.dart';
 import 'package:omni_wire/presentation/viewmodels/connection_viewmodel.dart';
+import 'package:omni_wire/presentation/views/connection.dart';
 import 'package:omni_wire/presentation/widgets/empty_state.dart';
 import 'package:omni_wire/presentation/widgets/form_card.dart';
 import 'package:state_shell/material.dart';
@@ -129,230 +130,208 @@ class _BrokerFormState extends State<BrokerForm> {
     final idle = !vm.busy;
     final authority = vm.authority;
     final added = vm.added;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(12),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
+    return SettingsPage(
+      children: [
+        FormCard(icon: Icons.dns_outlined, 'Status', [
+          Row(
+            spacing: 8,
             children: [
-              FormCard('Status', [
-                Row(
-                  spacing: 8,
-                  children: [
-                    Icon(
-                      Icons.circle,
-                      size: 12,
-                      color: vm.running
-                          ? Colors.green
-                          : EnterpriseColors.textMuted,
-                    ),
-                    Expanded(
-                      child: Text(
-                        vm.busy
-                            ? 'Working…'
-                            : vm.running
-                            ? 'Running'
-                            : 'Stopped',
-                        style: TextStyle(color: EnterpriseColors.textBright),
-                      ),
-                    ),
-                    if (vm.running)
-                      OutlinedButton(
-                        onPressed: idle ? () => unawaited(vm.stop()) : null,
-                        child: const Text('Stop'),
-                      ),
-                    FilledButton(
-                      onPressed: idle
-                          ? () => unawaited(vm.start(settings))
-                          : null,
-                      child: Text(vm.running ? 'Restart' : 'Start'),
-                    ),
-                  ],
+              Icon(
+                Icons.circle,
+                size: 12,
+                color: vm.running ? Colors.green : EnterpriseColors.textMuted,
+              ),
+              Expanded(
+                child: Text(
+                  vm.busy
+                      ? 'Working…'
+                      : vm.running
+                      ? 'Running'
+                      : 'Stopped',
+                  style: TextStyle(color: EnterpriseColors.textBright),
                 ),
-                if (vm.stale) formNote('Restart to apply the changes.'),
-                if (vm.output.isNotEmpty) mono(vm.output),
-              ]),
-              FormCard('Settings', [
-                formField(
-                  'Server name or IP (what the board and app connect to)',
-                  host,
-                  hint: '192.168.1.10 or mqtt.example.com',
+              ),
+              if (vm.running)
+                OutlinedButton(
+                  onPressed: idle ? () => unawaited(vm.stop()) : null,
+                  child: const Text('Stop'),
                 ),
-                if (addresses.isNotEmpty)
-                  Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      formNote('This computer:'),
-                      for (final address in addresses)
-                        ActionChip(
-                          label: Text(address),
-                          onPressed: () => host.text = address,
-                        ),
-                    ],
-                  ),
-                formField(
-                  'Listen on (empty: every address)',
-                  listen,
-                  hint: 'empty',
-                ),
-                row([
-                  formField('MQTT port', tcp, hint: 'off'),
-                  formField('MQTTS port', mqtts, hint: 'off'),
-                ]),
-                row([
-                  formField('WebSocket port', ws, hint: 'off'),
-                  formField('Secure WebSocket port', wss, hint: 'off'),
-                ]),
-                formNote(
-                  'The board uses MQTT or MQTTS, the app a WebSocket. MQTT and '
-                  'WebSocket send passwords unencrypted.',
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      if (vm.save(settings)) {
-                        vm.notices.success('Broker settings saved.');
-                      }
-                    },
-                    icon: const Icon(Icons.save_outlined, size: 18),
-                    label: const Text('Save'),
-                  ),
-                ),
-              ]),
-              FormCard('Certificates', [
-                formNote(
-                  authority == null
-                      ? 'Needed for MQTTS and the secure WebSocket. They are '
-                            'self-signed: a board accepts them, a phone or '
-                            'browser only after installing ca.crt.'
-                      : 'Made. After changing the server name, update them.',
-                ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton(
-                      onPressed: idle
-                          ? () => unawaited(vm.makeCertificates(settings))
-                          : null,
-                      child: Text(
-                        authority == null ? 'Generate' : 'Update for server',
-                      ),
-                    ),
-                    if (authority != null) ...[
-                      OutlinedButton(
-                        onPressed: () => copy(authority),
-                        child: const Text('Copy ca.crt'),
-                      ),
-                      OutlinedButton(
-                        onPressed: idle
-                            ? () async {
-                                if (await confirm(
-                                  'New certificate authority?',
-                                  'Every board and device needs the new ca.crt '
-                                      'before it can connect again.',
-                                )) {
-                                  await vm.makeCertificates(
-                                    settings,
-                                    newAuthority: true,
-                                  );
-                                }
-                              }
-                            : null,
-                        child: const Text('New authority'),
-                      ),
-                    ],
-                  ],
-                ),
-              ]),
-              FormCard('Logins', [
-                for (final entry in vm.logins)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              entry.name,
-                              style: TextStyle(
-                                color: EnterpriseColors.textBright,
-                              ),
-                            ),
-                            formNote(entry.topics.join(', ')),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Remove ${entry.name}',
-                        icon: const Icon(Icons.delete_outline),
-                        color: EnterpriseColors.textMuted,
-                        onPressed: () async {
-                          if (await confirm(
-                            'Remove ${entry.name}?',
-                            'Whatever uses this login can no longer connect.',
-                          )) {
-                            vm.removeLogin(entry.name);
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                Row(
-                  spacing: 8,
-                  children: [
-                    Expanded(
-                      child: formField('New login', login, hint: 'board'),
-                    ),
-                    FilledButton(
-                      onPressed: idle
-                          ? () async {
-                              await vm.addLogin(login.text.trim());
-                              login.clear();
-                            }
-                          : null,
-                      child: const Text('Add'),
-                    ),
-                  ],
-                ),
-                if (added != null) ...[
-                  formNote(
-                    'Password of ${added.name}. Copy it now; it is not shown '
-                    'again after OmniWire closes.',
-                  ),
-                  mono(added.password),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton(
-                        onPressed: () => copy(added.password),
-                        child: const Text('Copy password'),
-                      ),
-                      OutlinedButton(
-                        onPressed: () => vm.useForBoard(settings),
-                        child: const Text('Use for the board'),
-                      ),
-                    ],
-                  ),
-                ],
-              ]),
-              FormCard('Run it on a server', [
-                formNote(
-                  'Copy the project\'s broker folder to a Linux server and '
-                  'start run.sh, which is written when a secure port is set. '
-                  'Leave certs/ca.key behind.',
-                ),
-              ]),
+              FilledButton(
+                onPressed: idle ? () => unawaited(vm.start(settings)) : null,
+                child: Text(vm.running ? 'Restart' : 'Start'),
+              ),
             ],
           ),
-        ),
-      ),
+          if (vm.stale) formNote('Restart to apply the changes.'),
+          if (vm.output.isNotEmpty) mono(vm.output),
+        ]),
+        FormCard(icon: Icons.tune, 'Settings', [
+          formField(
+            'Server name or IP (what the board and app connect to)',
+            host,
+            hint: '192.168.1.10 or mqtt.example.com',
+          ),
+          if (addresses.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                formNote('This computer:'),
+                for (final address in addresses)
+                  ActionChip(
+                    label: Text(address),
+                    onPressed: () => host.text = address,
+                  ),
+              ],
+            ),
+          formField('Listen on (empty: every address)', listen, hint: 'empty'),
+          row([
+            formField('MQTT port', tcp, hint: 'off'),
+            formField('MQTTS port', mqtts, hint: 'off'),
+          ]),
+          row([
+            formField('WebSocket port', ws, hint: 'off'),
+            formField('Secure WebSocket port', wss, hint: 'off'),
+          ]),
+          formNote(
+            'The board uses MQTT or MQTTS, the app a WebSocket. MQTT and '
+            'WebSocket send passwords unencrypted.',
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: () {
+                if (vm.save(settings)) {
+                  vm.notices.success('Broker settings saved.');
+                }
+              },
+              icon: const Icon(Icons.save_outlined, size: 18),
+              label: const Text('Save'),
+            ),
+          ),
+        ]),
+        FormCard(icon: Icons.verified_user_outlined, 'Certificates', [
+          formNote(
+            authority == null
+                ? 'Needed for MQTTS and the secure WebSocket. They are '
+                      'self-signed: a board accepts them, a phone or '
+                      'browser only after installing ca.crt.'
+                : 'Made. After changing the server name, update them.',
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton(
+                onPressed: idle
+                    ? () => unawaited(vm.makeCertificates(settings))
+                    : null,
+                child: Text(
+                  authority == null ? 'Generate' : 'Update for server',
+                ),
+              ),
+              if (authority != null) ...[
+                OutlinedButton(
+                  onPressed: () => copy(authority),
+                  child: const Text('Copy ca.crt'),
+                ),
+                OutlinedButton(
+                  onPressed: idle
+                      ? () async {
+                          if (await confirm(
+                            'New certificate authority?',
+                            'Every board and device needs the new ca.crt '
+                                'before it can connect again.',
+                          )) {
+                            await vm.makeCertificates(
+                              settings,
+                              newAuthority: true,
+                            );
+                          }
+                        }
+                      : null,
+                  child: const Text('New authority'),
+                ),
+              ],
+            ],
+          ),
+        ]),
+        FormCard(icon: Icons.key_outlined, 'Logins', [
+          for (final entry in vm.logins)
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        entry.name,
+                        style: TextStyle(color: EnterpriseColors.textBright),
+                      ),
+                      formNote(entry.topics.join(', ')),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Remove ${entry.name}',
+                  icon: const Icon(Icons.delete_outline),
+                  color: EnterpriseColors.textMuted,
+                  onPressed: () async {
+                    if (await confirm(
+                      'Remove ${entry.name}?',
+                      'Whatever uses this login can no longer connect.',
+                    )) {
+                      vm.removeLogin(entry.name);
+                    }
+                  },
+                ),
+              ],
+            ),
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(child: formField('New login', login, hint: 'board')),
+              FilledButton(
+                onPressed: idle
+                    ? () async {
+                        await vm.addLogin(login.text.trim());
+                        login.clear();
+                      }
+                    : null,
+                child: const Text('Add'),
+              ),
+            ],
+          ),
+          if (added != null) ...[
+            formNote(
+              'Password of ${added.name}. Copy it now; it is not shown '
+              'again after OmniWire closes.',
+            ),
+            mono(added.password),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: () => copy(added.password),
+                  child: const Text('Copy password'),
+                ),
+                OutlinedButton(
+                  onPressed: () => vm.useForBoard(settings),
+                  child: const Text('Use for the board'),
+                ),
+              ],
+            ),
+          ],
+        ]),
+        FormCard(icon: Icons.cloud_upload_outlined, 'Run it on a server', [
+          formNote(
+            'Copy the project\'s broker folder to a Linux server and '
+            'start run.sh, which is written when a secure port is set. '
+            'Leave certs/ca.key behind.',
+          ),
+        ]),
+      ],
     );
   }
 }
