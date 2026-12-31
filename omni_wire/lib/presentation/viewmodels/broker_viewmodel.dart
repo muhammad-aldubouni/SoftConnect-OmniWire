@@ -9,6 +9,7 @@ import 'package:omni_wire/services/app_project/app_project_service.dart';
 import 'package:omni_wire/services/broker/broker_service.dart';
 import 'package:omni_wire/services/connection/connection_service.dart';
 import 'package:omni_wire/services/project/project_servcie.dart';
+import 'package:omni_wire/services/provision/provision_service.dart';
 
 /// The broker of the open project.
 class BrokerViewmodel extends ChangeNotifier {
@@ -19,8 +20,45 @@ class BrokerViewmodel extends ChangeNotifier {
     this.connections,
     this.apps,
     this.notices,
+    this.provision,
   ) {
     shell.addListener(_projectChanged);
+    provision.onExit = _stopped;
+  }
+
+  final ProvisionService provision;
+
+  /// Grows when the settings were changed from outside the Broker tab.
+  int revision = 0;
+  String? _seen;
+
+  void _stopped(String text) {
+    output = text;
+    notices.error('The broker stopped.');
+    notifyListeners();
+  }
+
+  /// Sets up and starts the broker, unless the project uses its own.
+  Future<void> prepare(String folder) async {
+    final connection = connections.load(folder);
+    if (connection.error || connection.data!.custom) {
+      // No built-in login then.
+      final app = apps.findApp(folder);
+      if (app != null) apps.writeLogin(app, null, '', '');
+      return;
+    }
+    final before = brokers.load(folder).data;
+    final result = await provision.ensureReady(folder);
+    if (result.error) {
+      output = result.errorMessage;
+      notices.error('Broker: ${result.errorMessage}');
+    }
+    final after = brokers.load(folder).data;
+    if (before?.host != after?.host || before?.tcpPort != after?.tcpPort) {
+      revision++;
+    }
+    stale = false;
+    notifyListeners();
   }
 
   final IdeShellViewmodel shell;
@@ -56,6 +94,14 @@ class BrokerViewmodel extends ChangeNotifier {
       output = '';
     }
     notifyListeners();
+    // An opened project with an app gets its broker without being asked.
+    final folder = directory;
+    if (folder != _seen) {
+      _seen = folder;
+      if (folder != null && apps.findApp(folder) != null) {
+        unawaited(prepare(folder));
+      }
+    }
   }
 
   BrokerSettings load() {
@@ -94,14 +140,8 @@ class BrokerViewmodel extends ChangeNotifier {
   Future<void> start(BrokerSettings settings) => _work(() async {
     if (!save(settings)) return;
     output = '';
-    final result = await brokers.start(
-      directory!,
-      onExit: (text) {
-        output = text;
-        notices.error('The broker stopped.');
-        notifyListeners();
-      },
-    );
+    provision.resume(directory!);
+    final result = await brokers.start(directory!, onExit: _stopped);
     if (result.error) {
       output = result.errorMessage;
       notices.error('The broker did not start.');
@@ -112,6 +152,7 @@ class BrokerViewmodel extends ChangeNotifier {
   });
 
   Future<void> stop() => _work(() async {
+    provision.pause(directory!);
     await brokers.stop();
     stale = false;
   });
@@ -201,6 +242,7 @@ class BrokerViewmodel extends ChangeNotifier {
         caCertificate: secure ? certificate! : old.data!.caCertificate,
         username: login.name,
         password: login.password,
+        custom: true,
       ),
     );
     if (result.error) {

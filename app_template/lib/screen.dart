@@ -2,7 +2,10 @@ import 'dart:convert';
 
 /// What is on screen, read from assets/screen.json.
 class Screen {
-  Screen(this.device, this.rooms, [this.app = const {}]);
+  Screen(this.device, this.rooms, [this.app = const {}, this.login]);
+
+  /// The login OmniWire made for this app, used until another is typed.
+  final ({String address, String username, String password})? login;
 
   /// The title, top card and layout, as set in the IDE.
   final Map<String, String> app;
@@ -19,13 +22,26 @@ class Screen {
 
   static Screen parse(String json) {
     final map = jsonDecode(json) as Map<String, dynamic>;
-    return Screen(map['device'] as String, [
-      for (final room in map['rooms'] as List)
-        Room(room['name'] as String, [
-          for (final control in room['controls'] as List)
-            Control((control as Map).cast<String, String>()),
-        ]),
-    ], (map['app'] as Map? ?? const {}).cast<String, String>());
+    return Screen(
+      map['device'] as String,
+      [
+        for (final room in map['rooms'] as List)
+          Room(room['name'] as String, [
+            for (final control in room['controls'] as List)
+              Control((control as Map).cast<String, String>()),
+          ]),
+      ],
+      (map['app'] as Map? ?? const {}).cast<String, String>(),
+      switch (map['login']) {
+        {
+          'address': final String address,
+          'username': final String username,
+          'password': final String password,
+        } =>
+          (address: address, username: username, password: password),
+        _ => null,
+      },
+    );
   }
 }
 

@@ -51,6 +51,7 @@ class _ConnectionFormState extends State<ConnectionForm> {
   late final username = TextEditingController(text: saved.username);
   late final password = TextEditingController(text: saved.password);
   late bool secure = saved.secure;
+  late bool custom = saved.custom;
   List<String> addresses = [];
 
   @override
@@ -89,6 +90,7 @@ class _ConnectionFormState extends State<ConnectionForm> {
       caCertificate: caCertificate.text.trim(),
       username: username.text.trim(),
       password: password.text,
+      custom: custom,
     ),
   );
 
@@ -109,59 +111,71 @@ class _ConnectionFormState extends State<ConnectionForm> {
                 formField('Wi-Fi password', wifiPassword, hidden: true),
                 formNote('The ESP32 joins 2.4 GHz networks only.'),
               ]),
-              FormCard('Broker', [
-                formField(
-                  'Server',
-                  host,
-                  hint: '192.168.1.10 or mqtt.example.com',
-                ),
-                if (addresses.isNotEmpty)
-                  Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+              SwitchRow(
+                'Use my own broker',
+                custom,
+                (on) => setState(() => custom = on),
+              ),
+              if (!custom)
+                formNote(
+                  'Just enter the Wi-Fi and upload. OmniWire runs the broker '
+                  'on this computer and gives the board and the app their '
+                  'logins. Keep them on the same network as this computer.',
+                )
+              else
+                FormCard('Broker', [
+                  formField(
+                    'Server',
+                    host,
+                    hint: '192.168.1.10 or mqtt.example.com',
+                  ),
+                  if (addresses.isNotEmpty)
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        formNote('This computer:'),
+                        for (final address in addresses)
+                          ActionChip(
+                            label: Text(address),
+                            onPressed: () => host.text = address,
+                          ),
+                      ],
+                    ),
+                  formField('Port', port),
+                  Row(
                     children: [
-                      formNote('This computer:'),
-                      for (final address in addresses)
-                        ActionChip(
-                          label: Text(address),
-                          onPressed: () => host.text = address,
+                      Expanded(
+                        child: Text(
+                          'Encrypted (MQTTS)',
+                          style: TextStyle(color: EnterpriseColors.textBright),
                         ),
+                      ),
+                      Switch(
+                        value: secure,
+                        onChanged: (on) => setState(() {
+                          secure = on;
+                          // Follow the usual port unless another was typed.
+                          if (port.text == (on ? '1883' : '8883')) {
+                            port.text = on ? '8883' : '1883';
+                          }
+                        }),
+                      ),
                     ],
                   ),
-                formField('Port', port),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Encrypted (MQTTS)',
-                        style: TextStyle(color: EnterpriseColors.textBright),
-                      ),
+                  if (secure)
+                    formField(
+                      'CA certificate (the text of ca.crt)',
+                      caCertificate,
+                      hint: '-----BEGIN CERTIFICATE-----',
+                      lines: 5,
                     ),
-                    Switch(
-                      value: secure,
-                      onChanged: (on) => setState(() {
-                        secure = on;
-                        // Follow the usual port unless another was typed.
-                        if (port.text == (on ? '1883' : '8883')) {
-                          port.text = on ? '8883' : '1883';
-                        }
-                      }),
-                    ),
-                  ],
-                ),
-                if (secure)
-                  formField(
-                    'CA certificate (the text of ca.crt)',
-                    caCertificate,
-                    hint: '-----BEGIN CERTIFICATE-----',
-                    lines: 5,
-                  ),
-                formField('Board username', username, hint: 'board'),
-                formField('Board password', password, hidden: true),
-              ]),
+                  formField('Board username', username, hint: 'board'),
+                  formField('Board password', password, hidden: true),
+                ]),
               formNote(
-                'Make the login in the Broker tab. These passwords are saved '
-                'unencrypted in the project folder and on the board.',
+                'Passwords are saved unencrypted in the project folder, on the '
+                'board and in the app.',
               ),
               Align(
                 alignment: Alignment.centerRight,
@@ -175,6 +189,31 @@ class _ConnectionFormState extends State<ConnectionForm> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A setting that is on or off.
+class SwitchRow extends StatelessWidget {
+  const SwitchRow(this.label, this.value, this.onChanged, {super.key});
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(color: EnterpriseColors.textBright),
+          ),
+        ),
+        Switch(value: value, onChanged: onChanged),
+      ],
     );
   }
 }

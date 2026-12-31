@@ -1,3 +1,6 @@
+import 'package:omni_wire/domain/entities/connection_settings.dart';
+import 'package:omni_wire/services/provision/provision_service.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -80,6 +83,22 @@ class _Config extends AppPreviewProjectConfig {
   Future<int?> portFor(String directory) async => null;
 }
 
+/// Never builds or starts a broker.
+class _Provision implements ProvisionService {
+  @override
+  set onExit(void Function(String output) listener) {}
+
+  @override
+  Future<Result<ConnectionSettings>> ensureReady(String project) async =>
+      const Result(null, false, '');
+
+  @override
+  void pause(String project) {}
+
+  @override
+  void resume(String project) {}
+}
+
 /// The user's first trial, by tapping, at the app's default window size.
 void main() {
   testWidgets('BOOT button toggles the onboard LED', (tester) async {
@@ -101,6 +120,7 @@ void main() {
     serviceContainer.registerSingleton<AppPreviewRunnerService>(_Runner());
     serviceContainer.registerSingleton<AppProjectService>(_AppProjects());
     serviceContainer.registerSingleton<AppPreviewProjectConfig>(_Config());
+    serviceContainer.registerSingleton<ProvisionService>(_Provision());
     LinuxWebViewPlatform.registerWith();
 
     await tester.pumpWidget(
@@ -230,6 +250,9 @@ void main() {
     }
 
     await type('Wi-Fi name', 'home');
+    // Automatic by default: nothing else is asked for.
+    expect(find.widgetWithText(TextField, 'Server'), findsNothing);
+    await tap(find.byType(Switch));
     await type('Server', '192.168.1.10');
     await type('Board username', 'board');
     await type('Board password', 'secret');

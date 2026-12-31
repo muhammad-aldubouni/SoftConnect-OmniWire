@@ -11,7 +11,11 @@ class ConnectPage extends StatefulWidget {
     required this.saved,
     required this.onConnected,
     required this.onSkip,
+    this.onBuiltIn,
   });
+
+  /// Goes back to the project's own login, when the app has one.
+  final VoidCallback? onBuiltIn;
 
   final BrokerConnection broker;
   final SharedPreferences saved;
@@ -111,6 +115,11 @@ class _ConnectPageState extends State<ConnectPage> {
                     onPressed: connecting ? null : _connect,
                     child: Text(connecting ? 'Connecting…' : 'Connect'),
                   ),
+                  if (widget.onBuiltIn != null)
+                    OutlinedButton(
+                      onPressed: widget.onBuiltIn,
+                      child: const Text("Use the project's login"),
+                    ),
                   TextButton(
                     onPressed: widget.onSkip,
                     child: const Text('Skip for now'),

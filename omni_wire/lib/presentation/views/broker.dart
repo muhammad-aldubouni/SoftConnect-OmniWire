@@ -28,7 +28,7 @@ class Broker extends StatelessWidget {
                 title: 'No project open',
                 hint: 'Create or open a project to set up its broker.',
               )
-            : BrokerForm(key: ValueKey(vm.directory), vm: vm),
+            : BrokerForm(key: ValueKey((vm.directory, vm.revision)), vm: vm),
       ),
     );
   }

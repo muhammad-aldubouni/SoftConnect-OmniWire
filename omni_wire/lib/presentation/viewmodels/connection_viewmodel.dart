@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -13,8 +14,9 @@ class ConnectionViewmodel extends ChangeNotifier {
     this.shell,
     this.projects,
     this.connections,
-    this.notices,
-  ) {
+    this.notices, {
+    this.onSaved,
+  }) {
     shell.addListener(notifyListeners);
   }
 
@@ -22,6 +24,9 @@ class ConnectionViewmodel extends ChangeNotifier {
   final ProjectServcie projects;
   final ConnectionService connections;
   final NotificationsViewmodel notices;
+
+  /// Sets the broker up to match what was saved.
+  final Future<void> Function(String folder)? onSaved;
 
   String? get directory => projects.projectDirectory;
 
@@ -39,10 +44,18 @@ class ConnectionViewmodel extends ChangeNotifier {
     final result = connections.save(folder, settings);
     if (result.error) {
       notices.error(result.errorMessage);
+    } else if (!settings.custom) {
+      if (settings.wifiName.isEmpty) {
+        notices.info('Saved. Before you upload: Enter the Wi-Fi name.');
+      } else {
+        notices.success('Saved. Upload to the board to connect it.');
+      }
+      unawaited(onSaved?.call(folder));
     } else if (settings.problem case final problem?) {
       notices.info('Saved. Before you upload: $problem');
     } else {
       notices.success('Connection saved.');
+      unawaited(onSaved?.call(folder));
     }
   }
 

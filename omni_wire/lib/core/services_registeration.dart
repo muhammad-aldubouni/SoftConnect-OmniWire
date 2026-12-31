@@ -1,3 +1,5 @@
+import 'package:omni_wire/services/provision/provision_service.dart';
+import 'package:omni_wire/services/provision/provision_service_imp.dart';
 import 'package:omni_wire/presentation/viewmodels/broker_viewmodel.dart';
 import 'package:omni_wire/services/broker/broker_service.dart';
 import 'package:omni_wire/services/broker/broker_service_imp.dart';
@@ -53,6 +55,7 @@ void registerServices() async {
       serviceContainer.get(),
       serviceContainer.get(),
       serviceContainer.get(),
+      provision: serviceContainer.get(),
     ),
   );
   serviceContainer.registerLazySingleton<ConnectionService>(
@@ -64,11 +67,20 @@ void registerServices() async {
       serviceContainer.get(),
       serviceContainer.get(),
       serviceContainer.get(),
+      onSaved: serviceContainer.get<BrokerViewmodel>().prepare,
     ),
   );
   serviceContainer.registerLazySingleton<BrokerService>(BrokerServiceImp.new);
+  serviceContainer.registerLazySingleton<ProvisionService>(
+    () => ProvisionServiceImp(
+      serviceContainer.get(),
+      serviceContainer.get(),
+      addresses: localAddresses,
+    ),
+  );
   serviceContainer.registerLazySingleton(
     () => BrokerViewmodel(
+      serviceContainer.get(),
       serviceContainer.get(),
       serviceContainer.get(),
       serviceContainer.get(),
@@ -86,6 +98,8 @@ void registerServices() async {
       projectConfig: serviceContainer.get(),
       projectService: serviceContainer.get(),
       appProjects: serviceContainer.get(),
+      prepare: (folder) =>
+          serviceContainer.get<BrokerViewmodel>().prepare(folder),
       shell: serviceContainer.get(),
     ),
   );

@@ -134,9 +134,9 @@ class AppProjectServiceImp implements AppProjectService {
   Result<String> deviceName(String projectDirectory) {
     try {
       final app = findApp(projectDirectory)!;
-      final screen =
-          jsonDecode(File('$app/assets/screen.json').readAsStringSync())
-              as Map<String, dynamic>;
+      final screen = jsonDecode(
+        File('$app/assets/screen.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
       return Result(screen['device'] as String, false, '');
     } catch (_) {
       return const Result(
@@ -180,9 +180,11 @@ class AppProjectServiceImp implements AppProjectService {
       // An app made before the designer reads no screen file.
       if (!file.existsSync()) return const Result(false, false, '');
       final old = file.readAsStringSync();
+      final before = jsonDecode(old) as Map<String, dynamic>;
       final next = jsonEncode({
         // Kept: the broker login is allowed these topics only.
-        'device': (jsonDecode(old) as Map<String, dynamic>)['device'],
+        'device': before['device'],
+        if (before['login'] != null) 'login': before['login'],
         if (appearance != null)
           'app': {
             for (final setting in appearance.selections)
@@ -205,6 +207,33 @@ class AppProjectServiceImp implements AppProjectService {
         ],
       });
       // An unchanged file would still restart the preview.
+      if (next != old) file.writeAsStringSync(next);
+      return const Result(true, false, '');
+    } catch (error) {
+      return Result(false, true, 'Could not update the app: $error');
+    }
+  }
+
+  @override
+  Result<bool> writeLogin(
+    String appDirectory,
+    String? address,
+    String username,
+    String password,
+  ) {
+    try {
+      final file = File('$appDirectory/assets/screen.json');
+      if (!file.existsSync()) return const Result(false, false, '');
+      final old = file.readAsStringSync();
+      final json = jsonDecode(old) as Map<String, dynamic>..remove('login');
+      if (address != null) {
+        json['login'] = {
+          'address': address,
+          'username': username,
+          'password': password,
+        };
+      }
+      final next = jsonEncode(json);
       if (next != old) file.writeAsStringSync(next);
       return const Result(true, false, '');
     } catch (error) {

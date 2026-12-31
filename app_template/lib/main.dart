@@ -51,6 +51,7 @@ class Root extends StatefulWidget {
 class _RootState extends State<Root> {
   // Saved, so a restart (as after each change in the IDE) stays where it was.
   late bool _showRooms =
+      widget.screen.login != null ||
       widget.saved.containsKey('address') ||
       (widget.saved.getBool('skipped') ?? false);
   late int _room = widget.saved.getInt('room') ?? 0;
@@ -68,7 +69,10 @@ class _RootState extends State<Root> {
       final screen = Screen.parse(
         await rootBundle.loadString('assets/screen.json', cache: false),
       );
-      if (mounted) setState(() => _screen = screen);
+      if (!mounted) return;
+      final changed = screen.login != _screen.login;
+      setState(() => _screen = screen);
+      if (changed) unawaited(_useBuiltIn());
     } catch (error) {
       // Caught half written; the next reload reads it whole.
       debugPrint('Could not read the screen: $error');
@@ -84,6 +88,32 @@ class _RootState extends State<Root> {
         widget.saved.getString('username') ?? '',
         widget.saved.getString('password') ?? '',
       );
+    } else {
+      unawaited(_useBuiltIn());
+    }
+  }
+
+  Timer? _retry;
+
+  @override
+  void dispose() {
+    _retry?.cancel();
+    super.dispose();
+  }
+
+  /// Connects with the login built into the app, and keeps trying: the broker
+  /// may start later than the app. A typed login always wins.
+  Future<void> _useBuiltIn() async {
+    _retry?.cancel();
+    final login = _screen.login;
+    if (login == null || widget.saved.containsKey('address')) return;
+    final connected = await widget.broker.connect(
+      login.address,
+      login.username,
+      login.password,
+    );
+    if (!connected && mounted && _screen.login == login) {
+      _retry = Timer(const Duration(seconds: 5), _useBuiltIn);
     }
   }
 
@@ -112,7 +142,17 @@ class _RootState extends State<Root> {
             broker: widget.broker,
             saved: widget.saved,
             onConnected: () => setState(() => _showRooms = true),
+            onBuiltIn: _screen.login == null
+                ? null
+                : () async {
+                    for (final key in ['address', 'username', 'password']) {
+                      await widget.saved.remove(key);
+                    }
+                    unawaited(_useBuiltIn());
+                    if (mounted) setState(() => _showRooms = true);
+                  },
             onSkip: () {
+              _retry?.cancel();
               widget.saved.setBool('skipped', true);
               setState(() => _showRooms = true);
             },

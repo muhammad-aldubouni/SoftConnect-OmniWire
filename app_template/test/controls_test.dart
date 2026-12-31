@@ -175,6 +175,29 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a built-in login connects without typing', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final saved = await SharedPreferences.getInstance();
+    final broker = _Login();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Root(
+          screen: Screen.parse(
+            '{"device":"demo","rooms":[],"login":{"address":"ws://h:1",'
+            '"username":"u","password":"p"}}',
+          ),
+          broker: broker,
+          saved: saved,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(broker.logins, 1);
+    expect(find.byType(ConnectPage), findsNothing);
+    expect(saved.getString('password'), isNull); // not copied
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('each control sends its own value', (tester) async {
     tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1;

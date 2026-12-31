@@ -9,7 +9,11 @@ class ConnectionSettings {
     this.caCertificate = '',
     this.username = '',
     this.password = '',
+    this.custom = false,
   });
+
+  /// The user's own broker details, instead of the ones OmniWire makes.
+  final bool custom;
 
   final String wifiName;
   final String wifiPassword;

@@ -14,6 +14,8 @@ class ConnectionSettingsModel {
       caCertificate: text('ca_certificate', empty.caCertificate),
       username: text('username', empty.username),
       password: text('password', empty.password),
+      // A file saved with a login of its own, before there was a choice.
+      custom: json['custom'] as bool? ?? text('username', '').isNotEmpty,
     );
   }
 
@@ -26,5 +28,6 @@ class ConnectionSettingsModel {
     'ca_certificate': settings.caCertificate,
     'username': settings.username,
     'password': settings.password,
+    'custom': settings.custom,
   };
 }

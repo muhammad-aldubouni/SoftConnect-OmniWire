@@ -16,6 +16,15 @@ abstract interface class AppProjectService {
   /// The kinds of control the app can draw, each as a code block.
   Result<List<CodeBlock>> controlTypes(String appDirectory);
 
+  /// Gives the app a login to use when its user has not typed one; none when
+  /// [address] is null.
+  Result<bool> writeLogin(
+    String appDirectory,
+    String? address,
+    String username,
+    String password,
+  );
+
   /// Gives the app its rooms, controls and settings, in `assets/screen.json`.
   Result<bool> writeScreen(
     String appDirectory,

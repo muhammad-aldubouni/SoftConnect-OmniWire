@@ -15,6 +15,7 @@ class AppBuilderViewModel extends ChangeNotifier {
     required this.projectService,
     required this.appProjects,
     required this.shell,
+    this.prepare,
   });
 
   final AppPreviewRunnerService runner;
@@ -22,6 +23,9 @@ class AppBuilderViewModel extends ChangeNotifier {
   final ProjectServcie projectService;
   final AppProjectService appProjects;
   final IdeShellViewmodel shell;
+
+  /// Gets the project's broker ready once its app exists.
+  final Future<void> Function(String folder)? prepare;
 
   String? previewUrl;
   Object? previewError;
@@ -42,6 +46,7 @@ class AppBuilderViewModel extends ChangeNotifier {
     final project = projectService.projectDirectory;
     // Taken now: another project may be open after the awaits.
     final rooms = shell.currentProject?.sections ?? [];
+    final appearance = shell.currentProject?.appearance;
     if (project == null || (project == _shownProject && previewUrl != null)) {
       return;
     }
@@ -56,7 +61,9 @@ class AppBuilderViewModel extends ChangeNotifier {
       await runner.stop();
       final app = await appProjects.ensureApp(project);
       if (app.error) throw StateError(app.errorMessage);
-      final screen = appProjects.writeScreen(app.data!, rooms);
+      // Before the screen is read by a new preview: the app's login.
+      await prepare?.call(project);
+      final screen = appProjects.writeScreen(app.data!, rooms, appearance);
       if (screen.error) throw StateError(screen.errorMessage);
       notifyListeners(); // the designer can now list the app's controls
       await runner.stopLeftover(app.data!);

@@ -21,6 +21,7 @@ class BrokerServiceImp implements BrokerService {
   Process? _process;
   String? _running;
   bool _starting = false;
+  Future<void> _stopping = Future.value();
 
   @override
   String? get running => _running;
@@ -307,9 +308,12 @@ class BrokerServiceImp implements BrokerService {
   }
 
   @override
-  Future<void> stop() async {
-    final process = _process;
-    if (process == null) return;
+  Future<void> stop() {
+    if (_process == null) return _stopping; // still closing its ports
+    return _stopping = _stop(_process!);
+  }
+
+  Future<void> _stop(Process process) async {
     final pid = _file(_running!, 'broker.pid');
     _process = null;
     _running = null;

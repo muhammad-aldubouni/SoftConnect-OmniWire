@@ -1,3 +1,5 @@
+import 'package:omni_wire/domain/entities/connection_settings.dart';
+import 'package:omni_wire/services/provision/provision_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:omni_wire/domain/entities/result.dart';
 import 'package:omni_wire/services/app_project/app_project_service.dart';
@@ -16,8 +18,9 @@ class FirmwareViewmodel extends ChangeNotifier {
     this.projectService,
     this.notices,
     this.connections,
-    this.apps,
-  ) {
+    this.apps, {
+    this.provision,
+  }) {
     shell.addListener(notifyListeners);
   }
 
@@ -28,6 +31,7 @@ class FirmwareViewmodel extends ChangeNotifier {
   final NotificationsViewmodel notices;
   final ConnectionService connections;
   final AppProjectService apps;
+  final ProvisionService? provision;
 
   List<String> ports = [];
   String? port;
@@ -79,7 +83,7 @@ class FirmwareViewmodel extends ChangeNotifier {
 
     String? header;
     if (generator.usesApp(project)) {
-      final made = _connectionHeader(directory);
+      final made = await _connectionHeader(directory);
       if (made.error) {
         notices.error(made.errorMessage);
         return;
@@ -115,18 +119,37 @@ class FirmwareViewmodel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Result<String> _connectionHeader(String directory) {
-    final settings = connections.load(directory);
+  Future<Result<String>> _connectionHeader(String directory) async {
+    var settings = connections.load(directory);
     if (settings.error) return Result(null, true, settings.errorMessage);
+    final typed = settings.data!;
+    if (!typed.custom && provision != null) {
+      // Everything but the Wi-Fi is made by OmniWire.
+      final made = await provision!.ensureReady(directory);
+      final board = made.data;
+      if (board == null) return Result(null, true, made.errorMessage);
+      if (made.error) notices.error('Broker: ${made.errorMessage}');
+      settings = Result(
+        ConnectionSettings(
+          wifiName: typed.wifiName,
+          wifiPassword: typed.wifiPassword,
+          host: board.host,
+          port: board.port,
+          secure: board.secure,
+          caCertificate: board.caCertificate,
+          username: board.username,
+          password: board.password,
+          custom: true,
+        ),
+        false,
+        '',
+      );
+    }
     final device = apps.deviceName(directory);
     if (device.error) return device;
     final header = generator.connectionHeader(settings.data!, device.data!);
     return header.error
-        ? Result(
-            null,
-            true,
-            'Connection settings: ${header.errorMessage}',
-          )
+        ? Result(null, true, 'Connection settings: ${header.errorMessage}')
         : header;
   }
 
