@@ -31,8 +31,8 @@ abstract class EnterpriseColors {
 
   /// The glows behind the panels: top left, middle, bottom right.
   static List<Color> get glows => isDark
-      ? const [Color(0xFF22354F), Color(0x552A4061), Color(0xFF222D42)]
-      : const [Color(0xFFB4D4F6), Color(0x55C4DBF8), Color(0xFFCBDBF3)];
+      ? const [Color(0x8C22354F), Color(0x552A4061), Color(0xFF222D42)]
+      : const [Color(0x8CB4D4F6), Color(0x55C4DBF8), Color(0xFFCBDBF3)];
 
   // Typography
   static Color get textPrimary => _pick(0xFFE7EBF2, 0xFF0F1D36);
