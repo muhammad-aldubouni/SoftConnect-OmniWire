@@ -50,7 +50,7 @@ class _ResizableContainerState extends State<ResizableContainer> {
                 padding: const EdgeInsets.only(top: 40.0),
                 child: MouseRegion(
                   cursor: SystemMouseCursors.resizeLeftRight,
-                  child: Container(
+                  child: SizedBox(
                     height: MediaQuery.of(context).size.height * 0.8,
                     width: 12,
                     // The grip, so the edge can be found.

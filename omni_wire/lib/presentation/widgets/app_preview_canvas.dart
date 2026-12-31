@@ -382,8 +382,8 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
           decoration: BoxDecoration(
             color: isSelected
-                ? EnterpriseColors.selected.withAlpha(35)
-                : Colors.transparent,
+                ? EnterpriseColors.selected
+                : EnterpriseColors.field,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected
@@ -399,7 +399,7 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
                 viewport.icon,
                 size: 16,
                 color: isSelected
-                    ? EnterpriseColors.selected
+                    ? EnterpriseColors.onSelected
                     : EnterpriseColors.textMuted,
               ),
               const SizedBox(width: 8),
@@ -408,7 +408,7 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
                 style: GoogleFonts.jetBrainsMono(
                   fontSize: 10,
                   color: isSelected
-                      ? EnterpriseColors.textBright
+                      ? EnterpriseColors.onSelected
                       : EnterpriseColors.textMuted,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 ),
