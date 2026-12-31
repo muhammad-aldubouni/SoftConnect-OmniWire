@@ -92,4 +92,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(percent(), closeTo(fitted * 2, 2));
   });
+
+  testWidgets('a rebuilt preview still takes the pinch', (tester) async {
+    LinuxWebViewPlatform.registerWith();
+    Widget canvas(String key) => MaterialApp(
+      home: Scaffold(
+        body: AppPreviewCanvas(
+          key: ValueKey(key),
+          previewUrl: null,
+          isLoading: false,
+          error: 'no preview',
+          onReload: () async {},
+        ),
+      ),
+    );
+    await tester.pumpWidget(canvas('first'));
+    await tester.pumpAndSettle();
+    // Another project: the new canvas is made before the old one is disposed.
+    await tester.pumpWidget(canvas('second'));
+    await tester.pumpAndSettle();
+
+    String percent() => tester
+        .widget<Text>(
+          find.byWidgetPredicate(
+            (w) => w is Text && (w.data?.endsWith('%') ?? false),
+          ),
+        )
+        .data!;
+    final fitted = percent();
+    for (final (method, scale) in [('start', 1.0), ('update', 2.0)]) {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'omni_wire/pinch',
+        const StandardMethodCodec().encodeMethodCall(MethodCall(method, scale)),
+        null,
+      );
+    }
+    await tester.pumpAndSettle();
+    expect(percent(), isNot(fitted));
+  });
 }

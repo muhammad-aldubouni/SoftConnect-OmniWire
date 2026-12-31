@@ -197,6 +197,7 @@ Widget _tile({
   color: selected
       ? EnterpriseColors.selected.withAlpha(35)
       : EnterpriseColors.panel,
+  clipBehavior: Clip.antiAlias,
   shape: RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(EnterpriseColors.cardRadius),
     side: BorderSide(

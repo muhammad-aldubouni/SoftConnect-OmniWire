@@ -43,6 +43,10 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
   /// Touchpad pinches, forwarded by the Linux runner.
   static const _nativePinch = MethodChannel('omni_wire/pinch');
 
+  /// The canvas the pinches go to: a new one is made before the old one is
+  /// disposed, which must not switch the new one off.
+  static State? _pinchOwner;
+
   /// Chosen device scale, or null to fit the canvas.
   double? _zoom;
 
@@ -87,6 +91,7 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
     _webViewReady = _configureWebView();
     // A pinch made before this opened can leave an update waiting; skip it.
     var started = false;
+    _pinchOwner = this;
     _nativePinch.setMethodCallHandler((call) async {
       // Kept alive behind other tabs, where a pinch is not meant for it.
       if (!mounted || !TickerMode.valuesOf(context).enabled) return;
@@ -111,7 +116,10 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
 
   @override
   void dispose() {
-    _nativePinch.setMethodCallHandler(null);
+    if (_pinchOwner == this) {
+      _pinchOwner = null;
+      _nativePinch.setMethodCallHandler(null);
+    }
     _vertical.dispose();
     _horizontal.dispose();
     super.dispose();
