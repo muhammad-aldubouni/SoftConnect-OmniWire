@@ -202,6 +202,7 @@ class BrokerViewmodel extends ChangeNotifier {
       directory!,
       settings.host,
       newAuthority: newAuthority,
+      days: int.parse(settings.certificateDays),
     );
     if (result.error) {
       notices.error(result.errorMessage);

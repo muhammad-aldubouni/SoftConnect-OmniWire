@@ -128,6 +128,7 @@ class ProvisionServiceImp implements ProvisionService {
       mqttsPort: old.mqttsPort,
       wsPort: fresh ? await _free(8083) : old.wsPort,
       wssPort: old.wssPort,
+      certificateDays: old.certificateDays,
     );
     final saved = brokers.save(project, next);
     if (saved.error) throw StateError(saved.errorMessage);

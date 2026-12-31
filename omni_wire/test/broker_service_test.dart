@@ -43,6 +43,21 @@ void main() {
     await brokers.makeCertificates(path, settings.host, newAuthority: true);
     expect(brokers.authority(path), isNot(authority));
     expect((await brokers.makeCertificates(path, 'a b')).error, isTrue);
+    // The server certificate lasts as long as asked for.
+    await brokers.makeCertificates(path, settings.host, days: 30);
+    Future<bool> validInDays(int days) async =>
+        (await Process.run('openssl', [
+          'x509', '-noout', '-checkend', '${days * 86400}', //
+          '-in', '$path/broker/certs/server.crt',
+        ])).exitCode ==
+        0;
+    expect(await validInDays(29), isTrue);
+    expect(await validInDays(31), isFalse);
+    expect(const BrokerSettings(certificateDays: '0').problem, isNotNull);
+    expect(const BrokerSettings(certificateDays: '9999').problem, isNotNull);
+    brokers.save(path, const BrokerSettings(certificateDays: '825'));
+    expect(brokers.load(path).data!.certificateDays, '825');
+    brokers.save(path, settings); // the free ports again
 
     for (final name in ['board', 'phone']) {
       final added = await brokers.addLogin(path, name, 'devices/x/#');

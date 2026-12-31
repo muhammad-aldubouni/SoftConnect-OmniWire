@@ -52,6 +52,7 @@ class _BrokerFormState extends State<BrokerForm> {
   late final mqtts = TextEditingController(text: saved.mqttsPort);
   late final ws = TextEditingController(text: saved.wsPort);
   late final wss = TextEditingController(text: saved.wssPort);
+  late final days = TextEditingController(text: saved.certificateDays);
   final login = TextEditingController();
   List<String> addresses = [];
 
@@ -70,7 +71,7 @@ class _BrokerFormState extends State<BrokerForm> {
 
   @override
   void dispose() {
-    for (final field in [host, listen, tcp, mqtts, ws, wss, login]) {
+    for (final field in [host, listen, tcp, mqtts, ws, wss, days, login]) {
       field.dispose();
     }
     super.dispose();
@@ -83,6 +84,7 @@ class _BrokerFormState extends State<BrokerForm> {
     mqttsPort: mqtts.text.trim(),
     wsPort: ws.text.trim(),
     wssPort: wss.text.trim(),
+    certificateDays: days.text.trim(),
   );
 
   Future<bool> confirm(String title, String message) async =>
@@ -217,6 +219,11 @@ class _BrokerFormState extends State<BrokerForm> {
                       'self-signed: a board accepts them, a phone or '
                       'browser only after installing ca.crt.'
                 : 'Made. After changing the server name, update them.',
+          ),
+          formField('Server certificate valid for (days)', days, hint: '3650'),
+          formNote(
+            'Used the next time you press the button below. An iPhone refuses '
+            'more than 825.',
           ),
           Wrap(
             spacing: 8,

@@ -4,7 +4,8 @@
 
 set -e
 
-HOST="${1:?usage: ./gen-certs.sh <server IP or domain>}"
+HOST="${1:?usage: ./gen-certs.sh <server IP or domain> [days for the server certificate]}"
+DAYS="${2:-3650}"
 if [[ "$HOST" =~ ^[0-9.]+$ || "$HOST" == *:* ]]; then SAN="IP.3"; else SAN="DNS.3"; fi
 
 CERT_DIR="certs"
@@ -66,7 +67,7 @@ openssl req -new -key "$CERT_DIR/server.key" \
     -config "$CERT_DIR/server-ext.cnf"
 
 # Sign server certificate with CA
-openssl x509 -req -days 3650 \
+openssl x509 -req -days "$DAYS" \
     -in "$CERT_DIR/server.csr" \
     -CA "$CERT_DIR/ca.crt" -CAkey "$CERT_DIR/ca.key" \
     -CAcreateserial \

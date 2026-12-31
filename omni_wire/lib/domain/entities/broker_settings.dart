@@ -7,6 +7,7 @@ class BrokerSettings {
     this.mqttsPort = '',
     this.wsPort = '8083',
     this.wssPort = '',
+    this.certificateDays = '3650',
   });
 
   /// The name or IP that clients use; the server certificate is made for it.
@@ -18,6 +19,12 @@ class BrokerSettings {
   final String mqttsPort;
   final String wsPort;
   final String wssPort;
+
+  /// How long a newly made server certificate stays valid. The authority that
+  /// signs it lasts [maxCertificateDays].
+  final String certificateDays;
+
+  static const maxCertificateDays = 3650;
 
   bool get encrypted => mqttsPort.isNotEmpty || wssPort.isNotEmpty;
 
@@ -46,6 +53,10 @@ class BrokerSettings {
     }
     if (ports.toSet().length != ports.length) {
       return 'Each port can be used once.';
+    }
+    final days = int.tryParse(certificateDays);
+    if (days == null || days < 1 || days > maxCertificateDays) {
+      return 'A certificate can be valid for 1 to $maxCertificateDays days.';
     }
     return null;
   }

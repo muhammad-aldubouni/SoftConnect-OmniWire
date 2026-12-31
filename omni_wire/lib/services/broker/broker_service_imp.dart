@@ -57,6 +57,7 @@ class BrokerServiceImp implements BrokerService {
           mqttsPort: read('mqttsPort', fresh.mqttsPort),
           wsPort: read('wsPort', fresh.wsPort),
           wssPort: read('wssPort', fresh.wssPort),
+          certificateDays: read('certificateDays', fresh.certificateDays),
         ),
         false,
         '',
@@ -78,6 +79,7 @@ class BrokerServiceImp implements BrokerService {
           'mqttsPort': settings.mqttsPort,
           'wsPort': settings.wsPort,
           'wssPort': settings.wssPort,
+          'certificateDays': settings.certificateDays,
         }),
       );
       _writeRunScript(projectDirectory, settings);
@@ -179,6 +181,7 @@ class BrokerServiceImp implements BrokerService {
     String projectDirectory,
     String host, {
     bool newAuthority = false,
+    int days = BrokerSettings.maxCertificateDays,
   }) async {
     // The script writes the host into an OpenSSL config.
     if (!BrokerSettings.isAddress(host)) {
@@ -196,6 +199,7 @@ class BrokerServiceImp implements BrokerService {
       final made = await Process.run('bash', [
         File('$source/gen-certs.sh').absolute.path,
         host,
+        '$days',
       ], workingDirectory: folder.path);
       if (made.exitCode != 0) {
         return Result(

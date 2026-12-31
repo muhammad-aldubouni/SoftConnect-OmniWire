@@ -25,6 +25,7 @@ abstract interface class BrokerService {
     String projectDirectory,
     String host, {
     bool newAuthority = false,
+    int days = BrokerSettings.maxCertificateDays,
   });
 
   /// The project whose broker is running, or null.
