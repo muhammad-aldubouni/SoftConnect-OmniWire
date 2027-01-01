@@ -137,10 +137,7 @@ class _IDEShellState extends State<IDEShell> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
-          child: Row(
-            spacing: 10,
-            children: [const ProductLogo(), _ProductName()],
-          ),
+          child: Align(alignment: Alignment.centerLeft, child: ProductLogo()),
         ),
         navHeading('Work'),
         NavItem(
@@ -308,21 +305,4 @@ class _IDEShellState extends State<IDEShell> {
       ],
     ),
   );
-}
-
-class _ProductName extends StatelessWidget {
-  const _ProductName();
-
-  @override
-  Widget build(BuildContext context) {
-    Theme.of(context); // repaint when the theme changes
-    return Text(
-      'OmniWire',
-      style: TextStyle(
-        color: EnterpriseColors.textBright,
-        fontSize: 16,
-        fontWeight: FontWeight.w800,
-      ),
-    );
-  }
 }

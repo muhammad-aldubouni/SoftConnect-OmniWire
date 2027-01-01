@@ -22,15 +22,7 @@ class About extends StatelessWidget {
     return SettingsPage(
       children: [
         card([
-          const ProductLogo(size: 96),
-          Text(
-            'OmniWire',
-            style: TextStyle(
-              color: EnterpriseColors.textBright,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+          const Center(child: ProductLogo(width: 300)),
           formNote('Build the board logic and its app in one place.'),
           formNote('Version $version'),
         ]),
