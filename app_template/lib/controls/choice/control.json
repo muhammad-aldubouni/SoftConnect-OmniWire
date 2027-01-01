@@ -1,0 +1,40 @@
+{
+  "order": 5,
+  "name": "choice",
+  "code": [],
+  "selections": [
+    {"name": "Label", "replace": "label", "input_type": "text", "range": null, "items": [], "value": "Mode"},
+    {"name": "Icon", "replace": "icon", "input_type": "range", "range": "selection", "items": [["light", "Light"], ["fan", "Fan"], ["power", "Power"], ["lock", "Lock"], ["window", "Window"], ["heat", "Heating"], ["water", "Water"], ["tv", "TV"], ["music", "Music"], ["door", "Door"], ["garage", "Garage"], ["bed", "Bedroom"], ["kitchen", "Kitchen"], ["camera", "Camera"], ["bell", "Bell"], ["home", "Home"], ["sun", "Sun"]], "value": "fan"},
+    {"name": "Choice 1", "replace": "option1", "input_type": "text", "range": null, "items": [], "value": "Off"},
+    {"name": "Choice 2", "replace": "option2", "input_type": "text", "range": null, "items": [], "value": "Low"},
+    {"name": "Choice 3", "replace": "option3", "input_type": "text", "range": null, "items": [], "value": "High"},
+    {"name": "Choice 4", "replace": "option4", "input_type": "text", "range": null, "items": [], "value": ""}
+  ],
+  "triggers": [
+    {
+      "name": "<id> changes",
+      "code": ["if (app_<id>_changed) {", "\t<code_block>", "}"],
+      "selections": []
+    },
+    {
+      "name": "<id> is {option1}",
+      "code": ["if (app_<id>_value == @<id>.option1@) {", "\t<code_block>", "}"],
+      "selections": []
+    },
+    {
+      "name": "<id> is {option2}",
+      "code": ["if (app_<id>_value == @<id>.option2@) {", "\t<code_block>", "}"],
+      "selections": []
+    },
+    {
+      "name": "<id> is {option3}",
+      "code": ["if (app_<id>_value == @<id>.option3@) {", "\t<code_block>", "}"],
+      "selections": []
+    },
+    {
+      "name": "<id> is {option4}",
+      "code": ["if (app_<id>_value == @<id>.option4@) {", "\t<code_block>", "}"],
+      "selections": []
+    }
+  ]
+}

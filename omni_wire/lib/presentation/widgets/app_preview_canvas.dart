@@ -89,6 +89,19 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
     super.initState();
     _webViewController = WebViewController();
     _webViewReady = _configureWebView();
+    unawaited(
+      _webViewReady.catchError((Object error) {
+        if (mounted) {
+          setState(
+            () => _webViewError = 'Could not initialize WebView: $error',
+          );
+        }
+      }),
+    );
+  }
+
+  /// Takes the pinches: another canvas may have had them since.
+  void _claimPinch() {
     // A pinch made before this opened can leave an update waiting; skip it.
     var started = false;
     _pinchOwner = this;
@@ -103,15 +116,14 @@ class _AppPreviewCanvasState extends State<AppPreviewCanvas> {
         _pinchTo(scale);
       }
     });
-    unawaited(
-      _webViewReady.catchError((Object error) {
-        if (mounted) {
-          setState(
-            () => _webViewError = 'Could not initialize WebView: $error',
-          );
-        }
-      }),
-    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (TickerMode.valuesOf(context).enabled && _pinchOwner != this) {
+      _claimPinch();
+    }
   }
 
   @override

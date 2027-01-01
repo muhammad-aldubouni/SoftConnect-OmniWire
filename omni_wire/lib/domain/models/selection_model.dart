@@ -1,4 +1,3 @@
-import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/entities/selection.dart';
 
 class SelectionModel {
@@ -8,7 +7,8 @@ class SelectionModel {
   final String? range;
   final List<(String, String)>? items;
   final String value;
-  final Map<Board, List<(String, String)>> boardItems;
+  final Map<String, List<(String, String)>> boardItems;
+  final String? pins;
 
   SelectionModel({
     required this.name,
@@ -18,6 +18,7 @@ class SelectionModel {
     required this.items,
     required this.value,
     this.boardItems = const {},
+    this.pins,
   });
 
   static SelectionModel fromJson(Map<String, dynamic> json) => SelectionModel(
@@ -28,10 +29,10 @@ class SelectionModel {
     items: _itemsFromJson(json['items']),
     boardItems:
         (json['board_items'] as Map<String, dynamic>?)?.map(
-          (board, items) =>
-              MapEntry(Board.values.byName(board), _itemsFromJson(items)!),
+          (board, items) => MapEntry(board, _itemsFromJson(items)!),
         ) ??
         {},
+    pins: json['pins'] as String?,
     value: json["value"] as String,
   );
 
@@ -52,8 +53,9 @@ class SelectionModel {
     'items': _itemsToJson(items),
     if (boardItems.isNotEmpty)
       'board_items': boardItems.map(
-        (board, items) => MapEntry(board.name, _itemsToJson(items)),
+        (board, items) => MapEntry(board, _itemsToJson(items)),
       ),
+    if (pins != null) 'pins': pins,
     'value': value,
   };
 
@@ -65,6 +67,7 @@ class SelectionModel {
     items: items,
     value: value,
     boardItems: boardItems,
+    pins: pins,
   );
 
   factory SelectionModel.fromEntity(Selection selection) => SelectionModel(
@@ -75,5 +78,6 @@ class SelectionModel {
     items: selection.items,
     value: selection.value,
     boardItems: selection.boardItems,
+    pins: selection.pins,
   );
 }

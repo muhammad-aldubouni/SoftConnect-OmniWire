@@ -1,0 +1,7 @@
+{
+  // toolchain/ holds the IDE's own Flutter, Go and arduino-cli, not our code.
+  "dart.analysisExcludedFolders": ["toolchain"],
+  "gopls": { "build.directoryFilters": ["-toolchain"] },
+  "files.watcherExclude": { "**/toolchain/**": true },
+  "search.exclude": { "toolchain": true }
+}

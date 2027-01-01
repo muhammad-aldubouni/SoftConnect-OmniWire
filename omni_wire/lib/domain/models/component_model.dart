@@ -1,10 +1,9 @@
-import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/models/code_block_model.dart';
 import 'package:omni_wire/domain/entities/component.dart';
 
 class ComponentModel {
   final String componentName;
-  final Map<Board, BoardSupport> boards;
+  final Map<String, BoardSupport> boards;
   final List<CodeBlockModel> globals;
   final CodeBlockModel setup;
   final List<CodeBlockModel> actions;
@@ -22,8 +21,7 @@ class ComponentModel {
   static ComponentModel fromJson(Map<String, dynamic> json) => ComponentModel(
     componentName: json['component_name'] as String,
     boards: (json['boards'] as Map<String, dynamic>).map(
-      (board, support) =>
-          MapEntry(Board.values.byName(board), _supportFromJson(support)),
+      (board, support) => MapEntry(board, _supportFromJson(support)),
     ),
     globals:
         (json['globals'] as List<dynamic>?)
@@ -66,13 +64,10 @@ class ComponentModel {
   Map<String, dynamic> toJson() => {
     'component_name': componentName,
     'boards': boards.map(
-      (board, support) => MapEntry(board.name, {
+      (board, support) => MapEntry(board, {
         'libraries': [
           for (final library in support.libraries)
-            {
-              'name': library.name,
-              if (library.url != null) 'url': library.url,
-            },
+            {'name': library.name, if (library.url != null) 'url': library.url},
         ],
         'includes': support.includes,
       }),

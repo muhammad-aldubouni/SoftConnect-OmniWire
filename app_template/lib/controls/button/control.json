@@ -1,0 +1,17 @@
+{
+  "order": 3,
+  "name": "button",
+  "code": [],
+  "selections": [
+    {"name": "Label", "replace": "label", "input_type": "text", "range": null, "items": [], "value": "Button"},
+    {"name": "Icon", "replace": "icon", "input_type": "range", "range": "selection", "items": [["light", "Light"], ["fan", "Fan"], ["power", "Power"], ["lock", "Lock"], ["window", "Window"], ["heat", "Heating"], ["water", "Water"], ["tv", "TV"], ["music", "Music"], ["door", "Door"], ["garage", "Garage"], ["bed", "Bedroom"], ["kitchen", "Kitchen"], ["camera", "Camera"], ["bell", "Bell"], ["home", "Home"], ["sun", "Sun"]], "value": "power"},
+    {"name": "Value to send", "replace": "value", "input_type": "text", "range": null, "items": [], "value": "1"}
+  ],
+  "triggers": [
+    {
+      "name": "<id> is pressed",
+      "code": ["if (app_<id>_changed) {", "\t<code_block>", "}"],
+      "selections": []
+    }
+  ]
+}

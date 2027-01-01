@@ -1,0 +1,28 @@
+{
+  "order": 1,
+  "name": "switch",
+  "code": [],
+  "selections": [
+    {"name": "Label", "replace": "label", "input_type": "text", "range": null, "items": [], "value": "Switch"},
+    {"name": "Icon", "replace": "icon", "input_type": "range", "range": "selection", "items": [["light", "Light"], ["fan", "Fan"], ["power", "Power"], ["lock", "Lock"], ["window", "Window"], ["heat", "Heating"], ["water", "Water"], ["tv", "TV"], ["music", "Music"], ["door", "Door"], ["garage", "Garage"], ["bed", "Bedroom"], ["kitchen", "Kitchen"], ["camera", "Camera"], ["bell", "Bell"], ["home", "Home"], ["sun", "Sun"]], "value": "light"},
+    {"name": "Value when on", "replace": "on", "input_type": "text", "range": null, "items": [], "value": "1"},
+    {"name": "Value when off", "replace": "off", "input_type": "text", "range": null, "items": [], "value": "0"}
+  ],
+  "triggers": [
+    {
+      "name": "<id> is on",
+      "code": ["if (app_<id>_value == @<id>.on@) {", "\t<code_block>", "}"],
+      "selections": []
+    },
+    {
+      "name": "<id> is off",
+      "code": ["if (app_<id>_value == @<id>.off@) {", "\t<code_block>", "}"],
+      "selections": []
+    },
+    {
+      "name": "<id> changes",
+      "code": ["if (app_<id>_changed) {", "\t<code_block>", "}"],
+      "selections": []
+    }
+  ]
+}

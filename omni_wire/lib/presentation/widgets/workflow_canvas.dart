@@ -144,7 +144,7 @@ Widget _group(
     label: 'Add Condition',
     items: [
       for (final component in vm.project!.components) ...component.triggers,
-      ...controlTriggers(vm.project!),
+      ...vm.appTriggers,
     ],
     nameOf: (block) => readableName(vm.project!, block.name),
     onSelected: (block) => vm.addCondition(group, block),

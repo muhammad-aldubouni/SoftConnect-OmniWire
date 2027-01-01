@@ -27,90 +27,24 @@
 					"range": "selection",
 					"items": [],
 					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"2",
-								"onboard LED on most ESP32 dev boards"
-							],
-							[
-								"13",
-								"safe to use"
-							],
-							[
-								"14",
-								"safe to use"
-							],
-							[
-								"16",
-								"safe to use"
-							],
-							[
-								"17",
-								"safe to use"
-							],
-							[
-								"18",
-								"safe to use"
-							],
-							[
-								"19",
-								"safe to use"
-							],
-							[
-								"21",
-								"safe to use"
-							],
-							[
-								"22",
-								"safe to use"
-							],
-							[
-								"23",
-								"safe to use"
-							],
-							[
-								"25",
-								"safe to use"
-							],
-							[
-								"26",
-								"safe to use"
-							],
-							[
-								"27",
-								"safe to use"
-							],
-							[
-								"32",
-								"safe to use"
-							],
-							[
-								"33",
-								"safe to use"
-							]
-						]
-					}
+					"pins": "output"
 				},
 				{
 					"name": "Level",
 					"replace": "$level_<id>",
 					"input_type": "range",
 					"range": "selection",
-					"items": [],
-					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"HIGH",
-								"3.3 V"
-							],
-							[
-								"LOW",
-								"0 V"
-							]
+					"items": [
+						[
+							"HIGH",
+							"3.3 V"
+						],
+						[
+							"LOW",
+							"0 V"
 						]
-					}
+					],
+					"value": ""
 				}
 			]
 		},
@@ -128,70 +62,7 @@
 					"range": "selection",
 					"items": [],
 					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"2",
-								"onboard LED on most ESP32 dev boards"
-							],
-							[
-								"13",
-								"safe to use"
-							],
-							[
-								"14",
-								"safe to use"
-							],
-							[
-								"16",
-								"safe to use"
-							],
-							[
-								"17",
-								"safe to use"
-							],
-							[
-								"18",
-								"safe to use"
-							],
-							[
-								"19",
-								"safe to use"
-							],
-							[
-								"21",
-								"safe to use"
-							],
-							[
-								"22",
-								"safe to use"
-							],
-							[
-								"23",
-								"safe to use"
-							],
-							[
-								"25",
-								"safe to use"
-							],
-							[
-								"26",
-								"safe to use"
-							],
-							[
-								"27",
-								"safe to use"
-							],
-							[
-								"32",
-								"safe to use"
-							],
-							[
-								"33",
-								"safe to use"
-							]
-						]
-					}
+					"pins": "output"
 				}
 			]
 		},
@@ -208,70 +79,7 @@
 					"range": "selection",
 					"items": [],
 					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"2",
-								"onboard LED on most ESP32 dev boards"
-							],
-							[
-								"13",
-								"safe to use"
-							],
-							[
-								"14",
-								"safe to use"
-							],
-							[
-								"16",
-								"safe to use"
-							],
-							[
-								"17",
-								"safe to use"
-							],
-							[
-								"18",
-								"safe to use"
-							],
-							[
-								"19",
-								"safe to use"
-							],
-							[
-								"21",
-								"safe to use"
-							],
-							[
-								"22",
-								"safe to use"
-							],
-							[
-								"23",
-								"safe to use"
-							],
-							[
-								"25",
-								"safe to use"
-							],
-							[
-								"26",
-								"safe to use"
-							],
-							[
-								"27",
-								"safe to use"
-							],
-							[
-								"32",
-								"safe to use"
-							],
-							[
-								"33",
-								"safe to use"
-							]
-						]
-					}
+					"pins": "output"
 				},
 				{
 					"name": "Duty",
@@ -296,18 +104,7 @@
 					"range": "selection",
 					"items": [],
 					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"25",
-								"true analog output"
-							],
-							[
-								"26",
-								"true analog output"
-							]
-						]
-					}
+					"pins": "dac"
 				},
 				{
 					"name": "0 = 0 V, 255 = 3.3 V",
@@ -369,130 +166,45 @@
 					"range": "selection",
 					"items": [],
 					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"0",
-								"BOOT button"
-							],
-							[
-								"13",
-								"safe to use"
-							],
-							[
-								"14",
-								"safe to use"
-							],
-							[
-								"16",
-								"safe to use"
-							],
-							[
-								"17",
-								"safe to use"
-							],
-							[
-								"18",
-								"safe to use"
-							],
-							[
-								"19",
-								"safe to use"
-							],
-							[
-								"21",
-								"safe to use"
-							],
-							[
-								"22",
-								"safe to use"
-							],
-							[
-								"23",
-								"safe to use"
-							],
-							[
-								"25",
-								"safe to use"
-							],
-							[
-								"26",
-								"safe to use"
-							],
-							[
-								"27",
-								"safe to use"
-							],
-							[
-								"32",
-								"safe to use"
-							],
-							[
-								"33",
-								"safe to use"
-							],
-							[
-								"34",
-								"input only, no internal pull resistor"
-							],
-							[
-								"35",
-								"input only, no internal pull resistor"
-							],
-							[
-								"36",
-								"input only, no internal pull resistor"
-							],
-							[
-								"39",
-								"input only, no internal pull resistor"
-							]
-						]
-					}
+					"pins": "input"
 				},
 				{
 					"name": "Input mode",
 					"replace": "$mode_<id>",
 					"input_type": "range",
 					"range": "selection",
-					"items": [],
-					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"INPUT",
-								"no resistor"
-							],
-							[
-								"INPUT_PULLUP",
-								"pulled to 3.3 V"
-							],
-							[
-								"INPUT_PULLDOWN",
-								"pulled to ground"
-							]
+					"items": [
+						[
+							"INPUT",
+							"no resistor"
+						],
+						[
+							"INPUT_PULLUP",
+							"pulled to 3.3 V"
+						],
+						[
+							"INPUT_PULLDOWN",
+							"pulled to ground"
 						]
-					}
+					],
+					"value": ""
 				},
 				{
 					"name": "Level",
 					"replace": "$level_<id>",
 					"input_type": "range",
 					"range": "selection",
-					"items": [],
-					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"HIGH",
-								"3.3 V"
-							],
-							[
-								"LOW",
-								"0 V"
-							]
+					"items": [
+						[
+							"HIGH",
+							"3.3 V"
+						],
+						[
+							"LOW",
+							"0 V"
 						]
-					}
+					],
+					"value": ""
 				}
 			]
 		},
@@ -515,110 +227,28 @@
 					"range": "selection",
 					"items": [],
 					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"0",
-								"BOOT button"
-							],
-							[
-								"13",
-								"safe to use"
-							],
-							[
-								"14",
-								"safe to use"
-							],
-							[
-								"16",
-								"safe to use"
-							],
-							[
-								"17",
-								"safe to use"
-							],
-							[
-								"18",
-								"safe to use"
-							],
-							[
-								"19",
-								"safe to use"
-							],
-							[
-								"21",
-								"safe to use"
-							],
-							[
-								"22",
-								"safe to use"
-							],
-							[
-								"23",
-								"safe to use"
-							],
-							[
-								"25",
-								"safe to use"
-							],
-							[
-								"26",
-								"safe to use"
-							],
-							[
-								"27",
-								"safe to use"
-							],
-							[
-								"32",
-								"safe to use"
-							],
-							[
-								"33",
-								"safe to use"
-							],
-							[
-								"34",
-								"input only, no internal pull resistor"
-							],
-							[
-								"35",
-								"input only, no internal pull resistor"
-							],
-							[
-								"36",
-								"input only, no internal pull resistor"
-							],
-							[
-								"39",
-								"input only, no internal pull resistor"
-							]
-						]
-					}
+					"pins": "input"
 				},
 				{
 					"name": "Input mode",
 					"replace": "$mode_<id>",
 					"input_type": "range",
 					"range": "selection",
-					"items": [],
-					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"INPUT",
-								"no resistor"
-							],
-							[
-								"INPUT_PULLUP",
-								"pulled to 3.3 V"
-							],
-							[
-								"INPUT_PULLDOWN",
-								"pulled to ground"
-							]
+					"items": [
+						[
+							"INPUT",
+							"no resistor"
+						],
+						[
+							"INPUT_PULLUP",
+							"pulled to 3.3 V"
+						],
+						[
+							"INPUT_PULLDOWN",
+							"pulled to ground"
 						]
-					}
+					],
+					"value": ""
 				}
 			]
 		},
@@ -641,110 +271,28 @@
 					"range": "selection",
 					"items": [],
 					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"0",
-								"BOOT button"
-							],
-							[
-								"13",
-								"safe to use"
-							],
-							[
-								"14",
-								"safe to use"
-							],
-							[
-								"16",
-								"safe to use"
-							],
-							[
-								"17",
-								"safe to use"
-							],
-							[
-								"18",
-								"safe to use"
-							],
-							[
-								"19",
-								"safe to use"
-							],
-							[
-								"21",
-								"safe to use"
-							],
-							[
-								"22",
-								"safe to use"
-							],
-							[
-								"23",
-								"safe to use"
-							],
-							[
-								"25",
-								"safe to use"
-							],
-							[
-								"26",
-								"safe to use"
-							],
-							[
-								"27",
-								"safe to use"
-							],
-							[
-								"32",
-								"safe to use"
-							],
-							[
-								"33",
-								"safe to use"
-							],
-							[
-								"34",
-								"input only, no internal pull resistor"
-							],
-							[
-								"35",
-								"input only, no internal pull resistor"
-							],
-							[
-								"36",
-								"input only, no internal pull resistor"
-							],
-							[
-								"39",
-								"input only, no internal pull resistor"
-							]
-						]
-					}
+					"pins": "input"
 				},
 				{
 					"name": "Input mode",
 					"replace": "$mode_<id>",
 					"input_type": "range",
 					"range": "selection",
-					"items": [],
-					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"INPUT",
-								"no resistor"
-							],
-							[
-								"INPUT_PULLUP",
-								"pulled to 3.3 V"
-							],
-							[
-								"INPUT_PULLDOWN",
-								"pulled to ground"
-							]
+					"items": [
+						[
+							"INPUT",
+							"no resistor"
+						],
+						[
+							"INPUT_PULLUP",
+							"pulled to 3.3 V"
+						],
+						[
+							"INPUT_PULLDOWN",
+							"pulled to ground"
 						]
-					}
+					],
+					"value": ""
 				}
 			]
 		},
@@ -763,54 +311,7 @@
 					"range": "selection",
 					"items": [],
 					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"32",
-								"safe to use"
-							],
-							[
-								"33",
-								"safe to use"
-							],
-							[
-								"34",
-								"input only"
-							],
-							[
-								"35",
-								"input only"
-							],
-							[
-								"36",
-								"input only"
-							],
-							[
-								"39",
-								"input only"
-							],
-							[
-								"13",
-								"not readable while Wi-Fi is on"
-							],
-							[
-								"14",
-								"not readable while Wi-Fi is on"
-							],
-							[
-								"25",
-								"not readable while Wi-Fi is on"
-							],
-							[
-								"26",
-								"not readable while Wi-Fi is on"
-							],
-							[
-								"27",
-								"not readable while Wi-Fi is on"
-							]
-						]
-					}
+					"pins": "analog"
 				},
 				{
 					"name": "Value",
@@ -837,54 +338,7 @@
 					"range": "selection",
 					"items": [],
 					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"32",
-								"safe to use"
-							],
-							[
-								"33",
-								"safe to use"
-							],
-							[
-								"34",
-								"input only"
-							],
-							[
-								"35",
-								"input only"
-							],
-							[
-								"36",
-								"input only"
-							],
-							[
-								"39",
-								"input only"
-							],
-							[
-								"13",
-								"not readable while Wi-Fi is on"
-							],
-							[
-								"14",
-								"not readable while Wi-Fi is on"
-							],
-							[
-								"25",
-								"not readable while Wi-Fi is on"
-							],
-							[
-								"26",
-								"not readable while Wi-Fi is on"
-							],
-							[
-								"27",
-								"not readable while Wi-Fi is on"
-							]
-						]
-					}
+					"pins": "analog"
 				},
 				{
 					"name": "Value",
@@ -911,34 +365,7 @@
 					"range": "selection",
 					"items": [],
 					"value": "",
-					"board_items": {
-						"esp32": [
-							[
-								"4",
-								"touch pin"
-							],
-							[
-								"13",
-								"touch pin"
-							],
-							[
-								"14",
-								"touch pin"
-							],
-							[
-								"27",
-								"touch pin"
-							],
-							[
-								"32",
-								"touch pin"
-							],
-							[
-								"33",
-								"touch pin"
-							]
-						]
-					}
+					"pins": "touch"
 				},
 				{
 					"name": "Threshold (try 30)",

@@ -1,5 +1,5 @@
 import 'package:state_shell/material.dart';
-import 'package:omni_wire/core/enums/board.dart';
+import 'package:omni_wire/domain/entities/board.dart';
 import 'package:omni_wire/core/themeing/themes.dart';
 import 'package:omni_wire/domain/entities/code_block.dart';
 import 'package:omni_wire/domain/entities/selection.dart';

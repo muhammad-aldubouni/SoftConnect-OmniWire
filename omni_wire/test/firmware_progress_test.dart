@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart';
 import 'package:omni_wire/services/app_project/app_project_service_imp.dart';
 import 'package:omni_wire/services/connection/connection_service_imp.dart';
-import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/entities/project.dart';
 import 'package:omni_wire/domain/entities/result.dart';
 import 'package:omni_wire/presentation/viewmodels/firmware_viewmodel.dart';
@@ -13,6 +12,8 @@ import 'package:omni_wire/presentation/viewmodels/notifications_viewmodel.dart';
 import 'package:omni_wire/services/code_generator/code_generator_service_imp.dart';
 import 'package:omni_wire/services/firmware/firmware_service.dart';
 import 'package:omni_wire/services/project/project_service_imp.dart';
+
+import 'boards.dart';
 
 class _Picker implements ProjectPathPicker {
   _Picker(this.directory);
@@ -62,7 +63,7 @@ void main() {
     addTearDown(() => temporary.deleteSync(recursive: true));
     final projects = ProjectServiceLinux(pathPicker: _Picker(temporary.path));
     final shell = IdeShellViewmodel(projects);
-    await shell.createProject('p', Board.esp32);
+    await shell.createProject('p', esp32);
     final service = _Firmware();
     final notices = NotificationsViewmodel();
     addTearDown(notices.dispose);

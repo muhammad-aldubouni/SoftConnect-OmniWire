@@ -77,6 +77,14 @@ class NotificationHost extends StatelessWidget {
                         style: TextStyle(color: EnterpriseColors.textPrimary),
                       ),
                     ),
+                    if (notice.action case final action?)
+                      TextButton(
+                        onPressed: () {
+                          vm.dismiss(notice);
+                          notice.onAction!();
+                        },
+                        child: Text(action),
+                      ),
                     IconButton(
                       tooltip: 'Dismiss',
                       iconSize: 18,

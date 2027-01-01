@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/entities/project.dart';
 import 'package:omni_wire/domain/entities/room.dart';
 import 'package:omni_wire/domain/models/project_model.dart';
@@ -11,6 +10,10 @@ import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
 import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart';
 import 'package:omni_wire/services/app_project/app_project_service_imp.dart';
 import 'package:omni_wire/services/project/project_service_imp.dart';
+
+import 'template_controls.dart';
+
+import 'boards.dart';
 
 class _Projects extends ProjectServiceLinux {
   _Projects(this.folder);
@@ -32,9 +35,7 @@ void main() {
   test('app settings and order reach the app and survive a save', () {
     final app = Directory.systemTemp.createTempSync('omni-design-');
     addTearDown(() => app.deleteSync(recursive: true));
-    Directory('${app.path}/assets').createSync();
-    File('../app_template/assets/control_types.json')
-        .copySync('${app.path}/assets/control_types.json');
+    copyControlLists(app.path);
     final screen = File('${app.path}/assets/screen.json')
       ..writeAsStringSync('{"device": "demo", "rooms": []}');
 
@@ -49,7 +50,7 @@ void main() {
     final project = Project(
       name: 'p',
       path: app.path,
-      board: Board.esp32,
+      board: esp32,
       components: [],
       workflows: [],
       controls: [],

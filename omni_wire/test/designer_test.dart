@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/presentation/viewmodels/designer_viewmodel.dart';
 import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
 import 'package:omni_wire/presentation/widgets/designer_panel.dart';
@@ -10,6 +9,10 @@ import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart
 import 'package:omni_wire/services/app_project/app_project_service_imp.dart';
 import 'package:omni_wire/services/project/project_service_imp.dart';
 import 'package:state_shell/material.dart';
+
+import 'template_controls.dart';
+
+import 'boards.dart';
 
 class _Picker implements ProjectPathPicker {
   _Picker(this.root);
@@ -35,7 +38,7 @@ void main() {
     final shell = IdeShellViewmodel(projects);
     final apps = AppProjectServiceImp(AppPreviewProjectConfig());
     final vm = DesignerViewmodel(shell, projects, apps);
-    await shell.createProject('home', Board.esp32);
+    await shell.createProject('home', esp32);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -63,14 +66,10 @@ void main() {
 
     // The app as the first preview would leave it, with the real types.
     final app = '${root.path}/home/home';
-    Directory('$app/assets').createSync(recursive: true);
+    copyControlLists(app);
     File('$app/pubspec.yaml').createSync();
-    File(
-      '../app_template/assets/control_types.json',
-    ).copySync('$app/assets/control_types.json');
-    File(
-      '$app/assets/screen.json',
-    ).writeAsStringSync('{"device":"kept","rooms":[]}');
+    File('$app/assets/screen.json')
+        .writeAsStringSync('{"device":"kept","rooms":[]}');
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Room'), 'Hall');
     await tester.pumpAndSettle();

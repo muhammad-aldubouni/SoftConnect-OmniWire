@@ -1,0 +1,21 @@
+{
+	"label": "ESP32 family",
+	"includes": [
+		"#include <WiFi.h>"
+	],
+	"secure_client": [
+		"#include <WiFiClientSecure.h>",
+		"WiFiClientSecure omniNet;"
+	],
+	"plain_client": [
+		"WiFiClient omniNet;"
+	],
+	"start": [
+		"WiFi.begin(OMNI_WIFI_NAME, OMNI_WIFI_PASSWORD);"
+	],
+	"secure_setup": [
+		"omniNet.setCACert(OMNI_CA);"
+	],
+	"board_id": "String((uint32_t)ESP.getEfuseMac(), HEX)",
+	"before_connect": []
+}

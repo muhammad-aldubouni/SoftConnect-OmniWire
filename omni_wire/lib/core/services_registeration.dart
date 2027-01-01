@@ -1,4 +1,17 @@
+import 'package:omni_wire/presentation/viewmodels/controls_viewmodel.dart';
+import 'package:omni_wire/presentation/viewmodels/boards_viewmodel.dart';
+import 'package:omni_wire/presentation/viewmodels/components_viewmodel.dart';
+import 'package:omni_wire/services/boards/boards_service.dart';
+import 'package:omni_wire/presentation/viewmodels/wifi_viewmodel.dart';
+import 'package:omni_wire/services/wifi/wifi_service.dart';
+import 'package:omni_wire/services/wifi/wifi_service_imp.dart';
+import 'package:omni_wire/services/boards/boards_service_imp.dart';
+import 'package:omni_wire/services/controls/control_service.dart';
+import 'package:omni_wire/services/controls/control_service_imp.dart';
+import 'package:state_shell/material.dart' show ThemeMode;
 import 'package:omni_wire/presentation/viewmodels/appearance_viewmodel.dart';
+import 'package:omni_wire/services/appearance/appearance_service.dart';
+import 'package:omni_wire/services/appearance/appearance_service_imp.dart';
 import 'package:omni_wire/services/provision/provision_service.dart';
 import 'package:omni_wire/services/provision/provision_service_imp.dart';
 import 'package:omni_wire/presentation/viewmodels/broker_viewmodel.dart';
@@ -35,11 +48,63 @@ import 'package:omni_wire/services/export/export_service_imp.dart';
 import 'package:omni_wire/presentation/viewmodels/live_deploy_viewmodel.dart';
 import 'package:omni_wire/services/deploy/deploy_service.dart';
 import 'package:omni_wire/services/deploy/deploy_service_imp.dart';
+import 'package:omni_wire/presentation/viewmodels/toolchain_viewmodel.dart';
+import 'package:omni_wire/services/toolchain/toolchain_service.dart';
+import 'package:omni_wire/services/toolchain/toolchain_service_imp.dart';
 
 final GetIt serviceContainer = GetIt.instance;
 
 void registerServices() async {
-  serviceContainer.registerLazySingleton(AppearanceViewmodel.new);
+  serviceContainer.registerLazySingleton<ControlService>(
+    () => ControlServiceImp(
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+    ),
+  );
+  serviceContainer.registerLazySingleton(
+    () => ControlsViewmodel(
+      serviceContainer.get(),
+      AppPreviewRunnerService(),
+      serviceContainer.get(),
+    ),
+  );
+  serviceContainer.registerLazySingleton<AppearanceService>(
+    AppearanceServiceImp.new,
+  );
+  serviceContainer.registerLazySingleton(
+    () => AppearanceViewmodel(
+      serviceContainer.get(),
+      useTheme: (theme) {
+        final app = serviceContainer.get<App>();
+        switch (theme) {
+          case ThemeMode.system:
+            app.useSystemTheme();
+          case ThemeMode.light:
+            app.useLightTheme();
+          case ThemeMode.dark:
+            app.useDarkTheme();
+        }
+      },
+    ),
+  );
+  serviceContainer.registerLazySingleton<ToolchainService>(
+    ToolchainServiceImp.new,
+  );
+  serviceContainer.registerLazySingleton(
+    () => ToolchainViewmodel(
+      serviceContainer.get(),
+      inUse: () =>
+          serviceContainer.get<AppPreviewRunnerService>().isRunning ||
+          serviceContainer.get<FirmwareViewmodel>().busy ||
+          serviceContainer.get<BoardsViewmodel>().busy ||
+          serviceContainer.get<ComponentsViewmodel>().busy ||
+          serviceContainer.get<WifiViewmodel>().busy ||
+          serviceContainer.get<ControlsViewmodel>().busy ||
+          serviceContainer.get<ControlsViewmodel>().runner.isRunning,
+    ),
+  );
   serviceContainer.registerLazySingleton<ExportService>(ExportServiceImp.new);
   serviceContainer.registerLazySingleton(
     () => ExportViewmodel(
@@ -68,7 +133,40 @@ void registerServices() async {
     () => AppProjectServiceImp(serviceContainer.get()),
   );
   serviceContainer.registerLazySingleton<ComponentsService>(
-    () => ComponentsServiceImp(),
+    () => ComponentsServiceImp(serviceContainer.get()),
+  );
+  serviceContainer.registerLazySingleton<WifiService>(
+    () => WifiServiceImp.instance
+      ..firmware = serviceContainer.get()
+      ..generator = serviceContainer.get(),
+  );
+  serviceContainer.registerLazySingleton(
+    () => WifiViewmodel(serviceContainer.get()),
+  );
+  serviceContainer.registerLazySingleton<BoardsService>(
+    () => BoardsServiceImp.instance,
+  );
+  serviceContainer.registerLazySingleton(
+    () => BoardsViewmodel(
+      serviceContainer.get(),
+      serviceContainer.get(),
+      toolsBusy: () =>
+          serviceContainer.get<ToolchainViewmodel>().busy ||
+          serviceContainer.get<FirmwareViewmodel>().busy ||
+          serviceContainer.get<ComponentsViewmodel>().busy ||
+          serviceContainer.get<WifiViewmodel>().busy ||
+          serviceContainer.get<ControlsViewmodel>().busy,
+      onChanged: serviceContainer.get<IdeShellViewmodel>().boardChanged,
+      wifiFamilies: () => serviceContainer.get<WifiService>().all,
+    ),
+  );
+  serviceContainer.registerLazySingleton(
+    () => ComponentsViewmodel(
+      serviceContainer.get(),
+      serviceContainer.get(),
+      onChanged: () =>
+          serviceContainer.get<EmbeddedCodeBuilderViewmodel>().reload(),
+    ),
   );
   serviceContainer.registerLazySingleton<CodeGeneratorService>(
     () => CodeGeneratorServiceImp(),
@@ -148,6 +246,7 @@ void registerServices() async {
 
   serviceContainer.registerLazySingleton<EmbeddedCodeBuilderViewmodel>(
     () => EmbeddedCodeBuilderViewmodel(
+      serviceContainer.get(),
       serviceContainer.get(),
       serviceContainer.get(),
       serviceContainer.get(),

@@ -1,4 +1,3 @@
-import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/entities/code_block.dart';
 
 /// A library to install. [url] is null when the board's toolchain ships it.
@@ -9,8 +8,9 @@ typedef BoardSupport = ({List<Library> libraries, List<String> includes});
 
 class Component {
   final String componentName;
-  /// The boards this component works on.
-  final Map<Board, BoardSupport> boards;
+
+  /// The boards this component works on, by id.
+  final Map<String, BoardSupport> boards;
   final List<CodeBlock> globals;
   final CodeBlock setup;
   final List<CodeBlock> actions;

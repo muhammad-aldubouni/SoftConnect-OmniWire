@@ -1,0 +1,364 @@
+{
+	"order": 1,
+	"label": "ESP32",
+	"fqbn": "esp32:esp32:esp32",
+	"index_url": "https://espressif.github.io/arduino-esp32/package_esp32_index.json",
+	"wifi": "esp32",
+	"pins": {
+		"button": [
+			[
+				"0",
+				"BOOT button on the board (do not hold while powering on)"
+			],
+			[
+				"13",
+				"safe to use"
+			],
+			[
+				"14",
+				"safe to use"
+			],
+			[
+				"16",
+				"safe to use"
+			],
+			[
+				"17",
+				"safe to use"
+			],
+			[
+				"18",
+				"safe to use"
+			],
+			[
+				"19",
+				"safe to use"
+			],
+			[
+				"21",
+				"safe to use"
+			],
+			[
+				"22",
+				"safe to use"
+			],
+			[
+				"23",
+				"safe to use"
+			],
+			[
+				"25",
+				"safe to use"
+			],
+			[
+				"26",
+				"safe to use"
+			],
+			[
+				"27",
+				"safe to use"
+			],
+			[
+				"32",
+				"safe to use"
+			],
+			[
+				"33",
+				"safe to use"
+			]
+		],
+		"output": [
+			[
+				"2",
+				"onboard LED on most ESP32 dev boards"
+			],
+			[
+				"13",
+				"safe to use"
+			],
+			[
+				"14",
+				"safe to use"
+			],
+			[
+				"16",
+				"safe to use"
+			],
+			[
+				"17",
+				"safe to use"
+			],
+			[
+				"18",
+				"safe to use"
+			],
+			[
+				"19",
+				"safe to use"
+			],
+			[
+				"21",
+				"safe to use"
+			],
+			[
+				"22",
+				"safe to use"
+			],
+			[
+				"23",
+				"safe to use"
+			],
+			[
+				"25",
+				"safe to use"
+			],
+			[
+				"26",
+				"safe to use"
+			],
+			[
+				"27",
+				"safe to use"
+			],
+			[
+				"32",
+				"safe to use"
+			],
+			[
+				"33",
+				"safe to use"
+			]
+		],
+		"dac": [
+			[
+				"25",
+				"true analog output"
+			],
+			[
+				"26",
+				"true analog output"
+			]
+		],
+		"input": [
+			[
+				"0",
+				"BOOT button"
+			],
+			[
+				"13",
+				"safe to use"
+			],
+			[
+				"14",
+				"safe to use"
+			],
+			[
+				"16",
+				"safe to use"
+			],
+			[
+				"17",
+				"safe to use"
+			],
+			[
+				"18",
+				"safe to use"
+			],
+			[
+				"19",
+				"safe to use"
+			],
+			[
+				"21",
+				"safe to use"
+			],
+			[
+				"22",
+				"safe to use"
+			],
+			[
+				"23",
+				"safe to use"
+			],
+			[
+				"25",
+				"safe to use"
+			],
+			[
+				"26",
+				"safe to use"
+			],
+			[
+				"27",
+				"safe to use"
+			],
+			[
+				"32",
+				"safe to use"
+			],
+			[
+				"33",
+				"safe to use"
+			],
+			[
+				"34",
+				"input only, no internal pull resistor"
+			],
+			[
+				"35",
+				"input only, no internal pull resistor"
+			],
+			[
+				"36",
+				"input only, no internal pull resistor"
+			],
+			[
+				"39",
+				"input only, no internal pull resistor"
+			]
+		],
+		"analog": [
+			[
+				"32",
+				"safe to use"
+			],
+			[
+				"33",
+				"safe to use"
+			],
+			[
+				"34",
+				"input only"
+			],
+			[
+				"35",
+				"input only"
+			],
+			[
+				"36",
+				"input only"
+			],
+			[
+				"39",
+				"input only"
+			],
+			[
+				"13",
+				"not readable while Wi-Fi is on"
+			],
+			[
+				"14",
+				"not readable while Wi-Fi is on"
+			],
+			[
+				"25",
+				"not readable while Wi-Fi is on"
+			],
+			[
+				"26",
+				"not readable while Wi-Fi is on"
+			],
+			[
+				"27",
+				"not readable while Wi-Fi is on"
+			]
+		],
+		"touch": [
+			[
+				"4",
+				"touch pin"
+			],
+			[
+				"13",
+				"touch pin"
+			],
+			[
+				"14",
+				"touch pin"
+			],
+			[
+				"27",
+				"touch pin"
+			],
+			[
+				"32",
+				"touch pin"
+			],
+			[
+				"33",
+				"touch pin"
+			]
+		],
+		"servo": [
+			[
+				"13",
+				"safe to use"
+			],
+			[
+				"14",
+				"safe to use"
+			],
+			[
+				"16",
+				"safe to use"
+			],
+			[
+				"17",
+				"safe to use"
+			],
+			[
+				"18",
+				"safe to use"
+			],
+			[
+				"19",
+				"safe to use"
+			],
+			[
+				"21",
+				"safe to use"
+			],
+			[
+				"22",
+				"safe to use"
+			],
+			[
+				"23",
+				"safe to use"
+			],
+			[
+				"25",
+				"safe to use"
+			],
+			[
+				"26",
+				"safe to use"
+			],
+			[
+				"27",
+				"safe to use"
+			],
+			[
+				"32",
+				"safe to use"
+			],
+			[
+				"33",
+				"safe to use"
+			]
+		]
+	},
+	"no_analog_with_wifi": [
+		"0",
+		"2",
+		"4",
+		"12",
+		"13",
+		"14",
+		"15",
+		"25",
+		"26",
+		"27"
+	],
+	"analog_hint": "Use a pin from 32 to 39."
+}

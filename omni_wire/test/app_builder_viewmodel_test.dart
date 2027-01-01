@@ -37,16 +37,14 @@ void main() {
     Process.runSync('chmod', ['+x', flutter.path]);
     for (final project in ['a', 'b']) {
       for (final folder in ['web', 'lib']) {
-        Directory('${root.path}/$project/app/$folder').createSync(
-          recursive: true,
-        );
+        Directory('${root.path}/$project/app/$folder')
+            .createSync(recursive: true);
       }
       File('${root.path}/$project/app/pubspec.yaml').createSync();
       File('${root.path}/$project/app/lib/main.dart').createSync();
       Directory('${root.path}/$project/app/assets').createSync();
-      File(
-        '${root.path}/$project/app/assets/screen.json',
-      ).writeAsStringSync('{"device":"$project","rooms":[]}');
+      File('${root.path}/$project/app/assets/screen.json')
+          .writeAsStringSync('{"device":"$project","rooms":[]}');
     }
 
     final projects = _Projects()..open = '${root.path}/a';
@@ -77,32 +75,35 @@ void main() {
     );
   });
 
-  test('a server left by a killed OmniWire is stopped, others are not', () async {
-    final root = Directory.systemTemp.createTempSync('omniwire');
-    addTearDown(() => root.deleteSync(recursive: true));
-    final other = Directory.systemTemp.createTempSync('omniwire');
-    addTearDown(() => other.deleteSync(recursive: true));
-    final pidFile = File('${root.path}/.dart_tool/omniwire_preview.pid')
-      ..parent.createSync();
-    Future<Process> server(String directory) => Process.start(
-      'sh',
-      ['-c', 'read line', 'web-server'],
-      workingDirectory: directory,
-    );
-    final runner = AppPreviewRunnerService();
+  test(
+    'a server left by a killed OmniWire is stopped, others are not',
+    () async {
+      final root = Directory.systemTemp.createTempSync('omniwire');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final other = Directory.systemTemp.createTempSync('omniwire');
+      addTearDown(() => other.deleteSync(recursive: true));
+      final pidFile = File('${root.path}/.dart_tool/omniwire_preview.pid')
+        ..parent.createSync();
+      Future<Process> server(String directory) => Process.start('sh', [
+        '-c',
+        'read line',
+        'web-server',
+      ], workingDirectory: directory);
+      final runner = AppPreviewRunnerService();
 
-    final unrelated = await server(other.path);
-    addTearDown(unrelated.kill);
-    pidFile.writeAsStringSync('${unrelated.pid}');
-    await runner.stopLeftover(root.path);
-    expect(Directory('/proc/${unrelated.pid}').existsSync(), isTrue);
+      final unrelated = await server(other.path);
+      addTearDown(unrelated.kill);
+      pidFile.writeAsStringSync('${unrelated.pid}');
+      await runner.stopLeftover(root.path);
+      expect(Directory('/proc/${unrelated.pid}').existsSync(), isTrue);
 
-    final left = await server(root.path);
-    pidFile.writeAsStringSync('${left.pid}');
-    await runner.stopLeftover(root.path);
-    expect(await left.exitCode, isNot(0));
-    expect(pidFile.existsSync(), isFalse);
-  });
+      final left = await server(root.path);
+      pidFile.writeAsStringSync('${left.pid}');
+      await runner.stopLeftover(root.path);
+      expect(await left.exitCode, isNot(0));
+      expect(pidFile.existsSync(), isFalse);
+    },
+  );
 
   test('a design made during the start reloads the preview', () async {
     final root = Directory.systemTemp.createTempSync('omniwire');
@@ -137,5 +138,4 @@ void main() {
     await viewModel.runner.stop();
     expect(File('${root.path}/keys').readAsLinesSync(), ['r', 'q']);
   });
-
 }

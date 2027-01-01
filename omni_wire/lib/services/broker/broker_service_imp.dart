@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:omni_wire/domain/entities/broker_settings.dart';
 import 'package:omni_wire/domain/entities/result.dart';
 import 'package:omni_wire/services/broker/broker_service.dart';
+import 'package:omni_wire/services/toolchain/toolchain.dart';
 
 class BrokerServiceImp implements BrokerService {
   BrokerServiceImp({String? source, String? go})
@@ -12,11 +13,12 @@ class BrokerServiceImp implements BrokerService {
           source ??
           Platform.environment['OMNIWIRE_BROKER_SOURCE'] ??
           '../borker',
-      go = go ?? Platform.environment['OMNIWIRE_GO_EXECUTABLE'] ?? 'go';
+      _go = go ?? Platform.environment['OMNIWIRE_GO_EXECUTABLE'];
 
   /// The broker's Go code, shared by every project.
   final String source;
-  final String go;
+  final String? _go;
+  String get go => _go ?? Toolchain.instance.go;
 
   Process? _process;
   String? _running;
@@ -217,12 +219,12 @@ class BrokerServiceImp implements BrokerService {
   /// The project's own copy of the broker, rebuilt when the code has changed.
   Future<String> _build(String project) async {
     final binary = '${_create(project).path}/mqtts-broker';
-    final built = await Process.run(go, [
-      'build',
-      '-o',
-      binary,
-      '.',
-    ], workingDirectory: Directory(source).absolute.path);
+    final built = await Process.run(
+      Toolchain.instance.require(go),
+      ['build', '-o', binary, '.'],
+      workingDirectory: Directory(source).absolute.path,
+      environment: Toolchain.instance.environment,
+    );
     if (built.exitCode != 0) {
       throw StateError('go build failed: ${built.stderr}');
     }

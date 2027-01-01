@@ -1,4 +1,3 @@
-import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/models/selection_model.dart';
 import 'package:omni_wire/domain/entities/code_block.dart';
 
@@ -6,7 +5,7 @@ class CodeBlockModel {
   final String name;
   final List<String> code;
   final List<SelectionModel> selections;
-  final Map<Board, List<String>> boardCode;
+  final Map<String, List<String>> boardCode;
   CodeBlockModel({
     required this.name,
     required this.code,
@@ -19,8 +18,7 @@ class CodeBlockModel {
     code: _lines(json['code']),
     boardCode:
         (json['board_code'] as Map<String, dynamic>?)?.map(
-          (board, lines) =>
-              MapEntry(Board.values.byName(board), _lines(lines)),
+          (board, lines) => MapEntry(board, _lines(lines)),
         ) ??
         {},
     selections:
@@ -47,8 +45,7 @@ class CodeBlockModel {
   Map<String, dynamic> toJson() => {
     'name': name,
     'code': code,
-    if (boardCode.isNotEmpty)
-      'board_code': boardCode.map((board, lines) => MapEntry(board.name, lines)),
+    if (boardCode.isNotEmpty) 'board_code': boardCode,
     'selections': selections.map((selection) => selection.toJson()).toList(),
   };
 

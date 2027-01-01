@@ -31,70 +31,7 @@
 				"range": "selection",
 				"items": [],
 				"value": "",
-				"board_items": {
-					"esp32": [
-						[
-							"2",
-							"onboard LED on most ESP32 dev boards"
-						],
-						[
-							"13",
-							"safe to use"
-						],
-						[
-							"14",
-							"safe to use"
-						],
-						[
-							"16",
-							"safe to use"
-						],
-						[
-							"17",
-							"safe to use"
-						],
-						[
-							"18",
-							"safe to use"
-						],
-						[
-							"19",
-							"safe to use"
-						],
-						[
-							"21",
-							"safe to use"
-						],
-						[
-							"22",
-							"safe to use"
-						],
-						[
-							"23",
-							"safe to use"
-						],
-						[
-							"25",
-							"safe to use"
-						],
-						[
-							"26",
-							"safe to use"
-						],
-						[
-							"27",
-							"safe to use"
-						],
-						[
-							"32",
-							"safe to use"
-						],
-						[
-							"33",
-							"safe to use"
-						]
-					]
-				}
+				"pins": "output"
 			}
 		]
 	},

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:omni_wire/domain/entities/deploy_target.dart';
 import 'package:omni_wire/domain/entities/project.dart';
-import 'package:omni_wire/core/enums/board.dart';
+import 'package:omni_wire/domain/entities/board.dart';
 import 'package:omni_wire/domain/entities/result.dart';
 import 'package:omni_wire/presentation/viewmodels/export_viewmodel.dart';
 import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';

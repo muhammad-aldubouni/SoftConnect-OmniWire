@@ -67,12 +67,20 @@ void main() {
       final broker = await Process.start('sh', ['$folder/run.sh']);
       addTearDown(broker.kill);
       await broker.stdout.transform(utf8.decoder).first;
-      await Future<void>.delayed(const Duration(milliseconds: 500));
       // Checked as a board would: this authority, and the server's own name.
-      final socket = await Socket.connect(
-        '127.0.0.1',
-        int.parse(settings.mqttsPort),
-      );
+      // The port opens a moment after the first line, longer on a busy machine.
+      Socket? socket;
+      for (var tries = 0; socket == null; tries++) {
+        try {
+          socket = await Socket.connect(
+            '127.0.0.1',
+            int.parse(settings.mqttsPort),
+          );
+        } on SocketException {
+          if (tries == 100) rethrow;
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+      }
       final secure = await SecureSocket.secure(
         socket,
         host: 'mqtt.example.com',

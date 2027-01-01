@@ -5,17 +5,16 @@ import 'package:omni_wire/domain/entities/project.dart';
 import 'package:omni_wire/domain/entities/result.dart';
 import 'package:omni_wire/services/code_generator/code_generator_service.dart';
 import 'package:omni_wire/services/firmware/firmware_service.dart';
+import 'package:omni_wire/services/toolchain/toolchain.dart';
 
 /// Builds with arduino-cli. The board's core must already be installed.
 class FirmwareServiceImp implements FirmwareService {
   FirmwareServiceImp(this.generator, {String? executable})
-    : executable =
-          executable ??
-          Platform.environment['OMNIWIRE_ARDUINO_CLI'] ??
-          'arduino-cli';
+    : _executable = executable ?? Platform.environment['OMNIWIRE_ARDUINO_CLI'];
 
   final CodeGeneratorService generator;
-  final String executable;
+  final String? _executable;
+  String get executable => _executable ?? Toolchain.instance.arduinoCli;
 
   @override
   Future<Result<List<String>>> ports() async {
@@ -82,7 +81,7 @@ class FirmwareServiceImp implements FirmwareService {
     final needed = {
       if (online) 'PubSubClient': 'https://github.com/knolleary/pubsubclient',
       for (final component in project.components)
-        for (final library in component.boards[project.board]!.libraries)
+        for (final library in component.boards[project.board.name]!.libraries)
           library.name: library.url,
     };
     if (needed.isEmpty) return;
@@ -109,7 +108,11 @@ class FirmwareServiceImp implements FirmwareService {
   }
 
   Future<Map<String, dynamic>> _json(List<String> arguments) async {
-    final result = await Process.run(executable, arguments);
+    final result = await Process.run(
+      Toolchain.instance.require(executable),
+      arguments,
+      environment: Toolchain.instance.environment,
+    );
     if (result.exitCode != 0) throw Exception(result.stderr);
     return jsonDecode(result.stdout as String) as Map<String, dynamic>;
   }
@@ -121,9 +124,9 @@ class FirmwareServiceImp implements FirmwareService {
   }) async {
     onLog('\$ arduino-cli ${arguments.join(' ')}');
     final process = await Process.start(
-      executable,
+      Toolchain.instance.require(executable),
       arguments,
-      environment: environment,
+      environment: {...Toolchain.instance.environment, ...?environment},
     );
     Future<void> log(Stream<List<int>> stream) => stream
         .transform(const Utf8Decoder(allowMalformed: true))

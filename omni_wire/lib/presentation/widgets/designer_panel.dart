@@ -1,5 +1,4 @@
 import 'package:google_fonts/google_fonts.dart';
-import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/core/themeing/themes.dart';
 import 'package:omni_wire/domain/entities/code_block.dart';
 import 'package:omni_wire/domain/entities/room.dart';
@@ -16,9 +15,11 @@ Widget roomsPanel(BuildContext context, DesignerViewmodel vm) {
   final types = vm.types;
   return ListView(
     children: [
-      Align(
-        alignment: Alignment.centerLeft,
-        child: Button(label: 'Add Room', onPressed: vm.addRoom),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [Button(label: 'Add Room', onPressed: vm.addRoom)],
       ),
       if (vm.message.isNotEmpty) _problem(vm.message),
       if (vm.rooms.isEmpty)
@@ -57,7 +58,7 @@ Widget propertiesPanel(BuildContext context, DesignerViewmodel vm) {
             key: ObjectKey(app),
             codeBlock: app,
             title: 'App settings',
-            board: Board.esp32,
+            board: vm.shell.currentProject!.board,
             onChanged: vm.setValue,
           ),
         ],
@@ -76,7 +77,10 @@ Widget propertiesPanel(BuildContext context, DesignerViewmodel vm) {
         // Its fields keep their own text, so another control needs new ones.
         key: ObjectKey(control),
         codeBlock: control,
-        board: Board.esp32, // no setting of a control depends on the board
+        board: vm
+            .shell
+            .currentProject!
+            .board, // no setting of a control depends on the board
         onChanged: vm.setValue,
         onRemove: () => vm.removeControl(room, control),
       ),

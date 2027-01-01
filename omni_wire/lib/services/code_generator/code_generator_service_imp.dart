@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:omni_wire/core/enums/board.dart';
+import 'package:omni_wire/domain/entities/board.dart';
 import 'package:omni_wire/domain/entities/app_controls.dart';
 import 'package:omni_wire/domain/entities/connection_settings.dart';
 import 'package:omni_wire/domain/entities/room.dart';
@@ -12,8 +12,16 @@ import 'package:omni_wire/domain/entities/result.dart';
 import 'package:omni_wire/domain/entities/selection.dart';
 import 'package:omni_wire/domain/entities/workflow.dart';
 import 'package:omni_wire/services/code_generator/code_generator_service.dart';
+import 'package:omni_wire/domain/entities/wifi_family.dart';
+import 'package:omni_wire/services/wifi/wifi_service.dart';
+import 'package:omni_wire/services/wifi/wifi_service_imp.dart';
 
 class CodeGeneratorServiceImp implements CodeGeneratorService {
+  CodeGeneratorServiceImp([WifiService? wifi])
+    : wifi = wifi ?? WifiServiceImp.instance;
+
+  final WifiService wifi;
+
   @override
   Result<String> generate(Project project) {
     try {
@@ -33,7 +41,7 @@ class CodeGeneratorServiceImp implements CodeGeneratorService {
     final setup = <String>[];
 
     for (final component in project.components) {
-      final support = component.boards[board];
+      final support = component.boards[board.name];
       if (support == null) {
         throw _Invalid(
           '${component.componentName} does not support ${board.label}.',
@@ -55,7 +63,7 @@ class CodeGeneratorServiceImp implements CodeGeneratorService {
     };
     final online = used.isNotEmpty;
     if (online) {
-      if (board != Board.esp32) {
+      if (board.wifi == null) {
         throw _Invalid(
           '${board.label} has no Wi-Fi, so it cannot use the app\'s controls.',
         );
@@ -76,16 +84,25 @@ class CodeGeneratorServiceImp implements CodeGeneratorService {
       for (final id in used) 'app_${id}_changed = false;',
     ];
     if (online) {
-      includes.addAll(['#include <WiFi.h>', '#include <PubSubClient.h>']);
+      final WifiFamily family;
+      try {
+        family = wifi.byName(board.wifi!);
+      } on FormatException catch (error) {
+        throw _Invalid(
+          'The app\'s controls are not supported yet on ${board.label}. '
+          '${error.message}',
+        );
+      }
+      includes.addAll([...family.includes, '#include <PubSubClient.h>']);
       libraries.add(
         '//   PubSubClient: https://github.com/knolleary/pubsubclient',
       );
-      globals.addAll(_network(used, controls));
-      setup.addAll(const [
+      globals.addAll(_network(family, used, controls));
+      setup.addAll([
         'Serial.begin(115200);',
-        'WiFi.begin(OMNI_WIFI_NAME, OMNI_WIFI_PASSWORD);',
+        ...family.start,
         '#if OMNI_SECURE',
-        'omniNet.setCACert(OMNI_CA);',
+        ...family.secureSetup,
         '#endif',
         'omniMqtt.setServer(OMNI_HOST, OMNI_PORT);',
         'omniMqtt.setCallback(omniReceive);',
@@ -165,13 +182,16 @@ class CodeGeneratorServiceImp implements CodeGeneratorService {
 
   /// Wi-Fi, the broker and one variable pair per control. Nothing here waits,
   /// so the other workflows keep running while offline.
-  List<String> _network(Set<String> used, Map<String, CodeBlock> controls) => [
+  List<String> _network(
+    WifiFamily family,
+    Set<String> used,
+    Map<String, CodeBlock> controls,
+  ) => [
     '#include "connection.h"',
     '#if OMNI_SECURE',
-    '#include <WiFiClientSecure.h>',
-    'WiFiClientSecure omniNet;',
+    ...family.secureClient,
     '#else',
-    'WiFiClient omniNet;',
+    ...family.plainClient,
     '#endif',
     'PubSubClient omniMqtt(omniNet);',
     '',
@@ -197,10 +217,11 @@ class CodeGeneratorServiceImp implements CodeGeneratorService {
     '',
     'void omniStayConnected() {',
     '  static unsigned long tried = 0;',
+    for (final line in family.beforeConnect) '  $line',
     '  if (omniMqtt.connected() || WiFi.status() != WL_CONNECTED) return;',
     '  if (tried && millis() - tried < 5000) return;',
     '  tried = millis();',
-    '  String id = "board-" + String((uint32_t)ESP.getEfuseMac(), HEX);',
+    '  String id = "board-" + ${family.boardId};',
     '  if (omniMqtt.connect(id.c_str(), OMNI_USER, OMNI_PASSWORD)) {',
     '    omniMqtt.subscribe(OMNI_PREFIX "#", 1);',
     '    Serial.println("Connected to the broker.");',
@@ -211,18 +232,19 @@ class CodeGeneratorServiceImp implements CodeGeneratorService {
     '}',
   ];
 
-  /// The classic ESP32 cannot read its second converter while Wi-Fi is on.
+  /// Some chips cannot read some pins while Wi-Fi is on.
   void _checkAnalogPins(Project project) {
-    const taken = {'0', '2', '4', '12', '13', '14', '15', '25', '26', '27'};
+    final board = project.board;
     for (final block in workflowBlocks(project)) {
-      if (!block.codeFor(project.board).any((l) => l.contains('analogRead('))) {
+      if (!block.codeFor(board).any((l) => l.contains('analogRead('))) {
         continue;
       }
       for (final selection in block.selections) {
-        if (selection.range == 'selection' && taken.contains(selection.value)) {
+        if (selection.range == 'selection' &&
+            board.noAnalogWithWifi.contains(selection.value)) {
           throw _Invalid(
             'Pin ${selection.value} in "${block.name}" cannot be read while '
-            'Wi-Fi is on. Use a pin from 32 to 39.',
+            'Wi-Fi is on. ${board.analogHint}',
           );
         }
       }
@@ -309,7 +331,9 @@ class CodeGeneratorServiceImp implements CodeGeneratorService {
     var code = block.codeFor(board).join('\n');
     if (controls != null) {
       // A control's own setting, read now so that editing it takes effect.
-      code = code.replaceAllMapped(RegExp(r'@([a-z]+_\d+)\.(\w+)@'), (match) {
+      code = code.replaceAllMapped(RegExp(r'@([a-z][a-z_]*_\d+)\.(\w+)@'), (
+        match,
+      ) {
         final control = controls[match[1]];
         if (control == null) {
           throw _Invalid(
@@ -354,7 +378,9 @@ class CodeGeneratorServiceImp implements CodeGeneratorService {
         if (controls != null && value.startsWith('@')) {
           final id = value.substring(1);
           if (!controls.containsKey(id)) {
-            throw _Invalid('$where follows $id, which is no longer in the app.');
+            throw _Invalid(
+              '$where follows $id, which is no longer in the app.',
+            );
           }
           return 'constrain(app_${id}_value.toInt(), '
               '${bounds[0]}L, ${bounds[1]}L)';

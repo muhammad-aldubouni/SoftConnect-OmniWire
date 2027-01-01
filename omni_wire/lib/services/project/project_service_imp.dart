@@ -1,4 +1,5 @@
-import 'package:omni_wire/core/enums/board.dart';
+import 'package:omni_wire/domain/entities/board.dart';
+
 import 'dart:convert';
 import 'dart:io';
 

@@ -1,4 +1,4 @@
-import 'package:omni_wire/core/enums/board.dart';
+import 'package:omni_wire/domain/entities/board.dart';
 import 'package:omni_wire/domain/entities/code_block.dart';
 import 'package:omni_wire/domain/entities/component.dart';
 import 'package:omni_wire/domain/entities/room.dart';
@@ -7,7 +7,9 @@ import 'package:omni_wire/domain/entities/workflow.dart';
 class Project {
   final String name;
   final String path;
-  final Board board;
+
+  /// Replaced when its file is changed.
+  Board board;
   final List<Component> components;
   final List<Workflow> workflows;
   final List<CodeBlock> controls;

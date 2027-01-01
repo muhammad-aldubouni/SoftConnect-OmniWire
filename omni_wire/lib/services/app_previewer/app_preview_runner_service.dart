@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'app_preview_project_config.dart';
 
+import 'package:omni_wire/services/toolchain/toolchain.dart';
+
 sealed class AppPreviewRunnerEvent {
   const AppPreviewRunnerEvent();
 }
@@ -46,10 +48,14 @@ class AppPreviewRunnerService {
     final projectDirectory = config.resolveProjectDirectory();
     _validateProject(projectDirectory, config);
     _recentOutput.clear();
+    final executable = Toolchain.instance.require(config.flutterExecutable);
+    if (executable == Toolchain.instance.flutter) {
+      forgetOtherSdk(projectDirectory.path, Toolchain.instance.root);
+    }
 
     final startup = Completer<Uri>();
     final process = await Process.start(
-      config.flutterExecutable,
+      executable,
       [
         'run',
         '--device-id',
@@ -61,6 +67,7 @@ class AppPreviewRunnerService {
         config.target,
       ],
       workingDirectory: projectDirectory.path,
+      environment: Toolchain.instance.environment,
       runInShell: Platform.isWindows,
     );
     _process = process;
@@ -103,6 +110,21 @@ class AppPreviewRunnerService {
     }
   }
 
+  /// An app last built with another Flutter still lists that one's packages.
+  /// Removed, `flutter run` writes the list again.
+  static void forgetOtherSdk(String directory, String toolchain) {
+    final packages = File('$directory/.dart_tool/package_config.json');
+    if (!packages.existsSync()) return;
+    final text = packages.readAsStringSync();
+    if (!text.contains(
+      Uri.directory('$toolchain/pub-cache')
+          .toString()
+          .replaceFirst(RegExp(r'/$'), ''),
+    )) {
+      packages.deleteSync();
+    }
+  }
+
   File _pidFile(String directory) =>
       File('$directory/.dart_tool/omniwire_preview.pid');
 
@@ -117,9 +139,9 @@ class AppPreviewRunnerService {
     if (pid == null) return;
     // The number may belong to another program by now.
     try {
-      if (!File('/proc/$pid/cmdline').readAsStringSync().contains(
-            'web-server',
-          ) ||
+      if (!File('/proc/$pid/cmdline')
+              .readAsStringSync()
+              .contains('web-server') ||
           Link('/proc/$pid/cwd').targetSync() !=
               Directory(directory).resolveSymbolicLinksSync()) {
         return;
@@ -134,6 +156,8 @@ class AppPreviewRunnerService {
   }
 
   Future<void> hotReload() => _sendCommand('r');
+
+  Future<void> hotRestart() => _sendCommand('R');
 
   Future<void> stop() async {
     _reloadDebounce?.cancel();
@@ -324,17 +348,15 @@ class AppPreviewRunnerService {
         projectDirectory.path,
       );
     }
-    if (!File(
-      '${projectDirectory.path}${Platform.pathSeparator}pubspec.yaml',
-    ).existsSync()) {
+    if (!File('${projectDirectory.path}${Platform.pathSeparator}pubspec.yaml')
+        .existsSync()) {
       throw FileSystemException(
         'Configured preview directory is not a Flutter project (pubspec.yaml is missing)',
         projectDirectory.path,
       );
     }
-    if (!Directory(
-      '${projectDirectory.path}${Platform.pathSeparator}web',
-    ).existsSync()) {
+    if (!Directory('${projectDirectory.path}${Platform.pathSeparator}web')
+        .existsSync()) {
       throw FileSystemException(
         'Configured preview project has no web/ directory. Enable Flutter Web for this project.',
         projectDirectory.path,

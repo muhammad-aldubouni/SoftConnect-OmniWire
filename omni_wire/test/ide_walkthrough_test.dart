@@ -1,3 +1,8 @@
+import 'package:omni_wire/services/appearance/appearance_service.dart';
+import 'package:omni_wire/services/appearance/appearance_service_imp.dart';
+import 'package:omni_wire/presentation/viewmodels/toolchain_viewmodel.dart';
+import 'package:omni_wire/domain/entities/tool.dart';
+import 'package:omni_wire/services/toolchain/toolchain_service.dart';
 import 'package:omni_wire/domain/entities/connection_settings.dart';
 import 'package:omni_wire/presentation/viewmodels/appearance_viewmodel.dart';
 import 'package:omni_wire/presentation/views/about.dart';
@@ -14,11 +19,11 @@ import 'package:omni_wire/presentation/views/ide_shell.dart';
 import 'package:omni_wire/presentation/widgets/app_preview_canvas.dart';
 import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
 import 'package:omni_wire/services/components/component_service.dart';
+import 'package:omni_wire/domain/entities/board.dart';
 import 'package:omni_wire/services/components/components_service_imp.dart';
 import 'package:omni_wire/services/firmware/firmware_service.dart';
 import 'package:omni_wire/services/project/project_servcie.dart';
 import 'package:omni_wire/services/project/project_service_imp.dart';
-import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart';
 import 'package:omni_wire/services/app_previewer/app_preview_runner_service.dart';
 import 'package:omni_wire/services/app_project/app_project_service.dart';
@@ -27,6 +32,8 @@ import 'package:omni_wire/domain/entities/code_block.dart';
 import 'package:omni_wire/domain/entities/selection.dart';
 import 'package:state_shell/material.dart';
 import 'package:webview_all_linux/webview_all_linux.dart';
+
+import 'boards.dart';
 
 class _Picker implements ProjectPathPicker {
   _Picker(this.directory);
@@ -67,6 +74,20 @@ class _Runner extends AppPreviewRunnerService {
 class _AppProjects extends AppProjectServiceImp {
   _AppProjects() : super(AppPreviewProjectConfig());
 
+  /// A copy of the template stands in for the project's app: same controls,
+  /// and what the IDE writes into it stays out of the repository.
+  late final String _app = () {
+    final folder = Directory.systemTemp.createTempSync('omni-walk-app-');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    for (final name in ['lib', 'assets', 'pubspec.yaml']) {
+      Process.runSync('cp', ['-a', '../app_template/$name', folder.path]);
+    }
+    return folder.path;
+  }();
+
+  @override
+  String? findApp(String projectDirectory) => _app;
+
   @override
   Result<bool> writeScreen(
     String appDirectory,
@@ -102,6 +123,27 @@ class _Provision implements ProvisionService {
 }
 
 /// The user's first trial, by tapping, at the app's default window size.
+/// Everything installed, whatever this machine has.
+class _Tools implements ToolchainService {
+  @override
+  String get folder => '/tools';
+  @override
+  bool get complete => true;
+  @override
+  Map<Tool, String?> installed() => {for (final tool in Tool.values) tool: '1'};
+  @override
+  Result<bool> setFolder(String? folder) => const Result(true, false, '');
+  @override
+  Future<Result<bool>> installCore(
+    Board board, {
+    required void Function(String line) onLog,
+  }) async => const Result(true, false, '');
+  @override
+  Future<Result<bool>> update({
+    required void Function(String line) onLog,
+  }) async => const Result(true, false, '');
+}
+
 void main() {
   testWidgets('BOOT button toggles the onboard LED', (tester) async {
     tester.view.physicalSize = const Size(1280, 720);
@@ -119,6 +161,15 @@ void main() {
       ComponentsServiceImp()..componentPath = '../components',
     );
     serviceContainer.registerSingleton<FirmwareService>(_Firmware());
+    serviceContainer.registerSingleton(
+      ToolchainViewmodel(_Tools(), inUse: () => false),
+    );
+    // Not the user's own settings file.
+    final look = Directory.systemTemp.createTempSync('omni-look-');
+    addTearDown(() => look.deleteSync(recursive: true));
+    serviceContainer.registerSingleton<AppearanceService>(
+      AppearanceServiceImp(File('${look.path}/appearance.json')),
+    );
     serviceContainer.registerSingleton<AppPreviewRunnerService>(_Runner());
     serviceContainer.registerSingleton<AppProjectService>(_AppProjects());
     serviceContainer.registerSingleton<AppPreviewProjectConfig>(_Config());
@@ -146,7 +197,7 @@ void main() {
     expect(find.text('Create or open a project first.'), findsOneWidget);
     await serviceContainer.get<IdeShellViewmodel>().createProject(
       'trial',
-      Board.esp32,
+      esp32,
     );
     await tester.pumpAndSettle();
     expect(find.text('Create or open a project first.'), findsNothing);
@@ -284,9 +335,9 @@ void main() {
 
     // The IDE's own settings.
     await tap(find.text('Appearance'));
-    await tap(find.byType(Switch).at(1));
+    await tap(find.byType(Switch).at(0));
     expect(serviceContainer.get<AppearanceViewmodel>().glassPanels, isFalse);
-    await tap(find.byType(Switch).at(1));
+    await tap(find.byType(Switch).at(0));
     await tap(find.text('About'));
     expect(find.text('Version ${About.version}'), findsOneWidget);
     expect(

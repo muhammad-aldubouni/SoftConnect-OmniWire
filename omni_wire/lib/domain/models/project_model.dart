@@ -1,4 +1,5 @@
-import 'package:omni_wire/core/enums/board.dart';
+import 'package:omni_wire/domain/entities/board.dart';
+import 'package:omni_wire/services/boards/boards_service_imp.dart';
 import 'package:omni_wire/domain/models/code_block_model.dart';
 import 'package:omni_wire/domain/models/component_model.dart';
 import 'package:omni_wire/domain/models/room_model.dart';
@@ -31,7 +32,9 @@ class ProjectModel {
     name: json['name'] as String,
     path: json['path'] as String,
     // Projects saved before boards existed were ESP32 only.
-    board: Board.values.byName(json['board'] as String? ?? 'esp32'),
+    board: BoardsServiceImp.instance.byName(
+      json['board'] as String? ?? 'esp32',
+    ),
     components:
         (json['components'] as List<dynamic>?)
             ?.map(

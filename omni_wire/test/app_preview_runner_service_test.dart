@@ -37,9 +37,8 @@ void main() {
       final projectDirectory = Directory('${temporaryDirectory.path}/project');
       await Directory('${projectDirectory.path}/web').create(recursive: true);
       await Directory('${projectDirectory.path}/lib').create(recursive: true);
-      await File(
-        '${projectDirectory.path}/pubspec.yaml',
-      ).writeAsString('name: preview_test\nenvironment:\n  sdk: ^3.0.0\n');
+      await File('${projectDirectory.path}/pubspec.yaml')
+          .writeAsString('name: preview_test\nenvironment:\n  sdk: ^3.0.0\n');
       final sourceFile = File('${projectDirectory.path}/lib/main.dart');
       await sourceFile.writeAsString('void main() {}');
 

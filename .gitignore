@@ -2,3 +2,9 @@ borker/certs/
 borker/main
 borker/mqtts-broker
 borker/users.json
+# The IDE's own Flutter, Go and arduino-cli
+toolchain/
+# Drafts of new controls, until they are published to app_template
+control_workshop/
+# Drafts of new controls, until they are published to app_template
+control_workshop/

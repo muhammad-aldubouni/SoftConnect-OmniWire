@@ -8,6 +8,8 @@ import 'package:omni_wire/domain/entities/room.dart';
 import 'package:omni_wire/domain/models/code_block_model.dart';
 import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart';
 import 'package:omni_wire/services/app_project/app_project_service.dart';
+import 'package:omni_wire/services/app_project/control_folders.dart';
+import 'package:omni_wire/services/toolchain/toolchain.dart';
 
 class AppProjectServiceImp implements AppProjectService {
   AppProjectServiceImp(this.config);
@@ -42,7 +44,15 @@ class AppProjectServiceImp implements AppProjectService {
   Future<Result<String>> ensureApp(String projectDirectory) async {
     final project = Directory(projectDirectory).absolute;
     final existing = findApp(projectDirectory);
-    if (existing != null) return Result(existing, false, '');
+    if (existing != null) {
+      try {
+        // A control added to the app by hand is drawn once it is listed.
+        _writeRegistry(existing);
+      } catch (error) {
+        return Result(null, true, 'Could not list the controls: $error');
+      }
+      return Result(existing, false, '');
+    }
     final name = packageName(
       project.uri.pathSegments.lastWhere((part) => part.isNotEmpty),
     );
@@ -56,13 +66,12 @@ class AppProjectServiceImp implements AppProjectService {
       final templateName = namePattern.firstMatch(pubspec)!.group(1)!;
 
       if (draft.existsSync()) draft.deleteSync(recursive: true);
-      final created = await Process.run(config.flutterExecutable, [
-        'create',
-        '--no-pub',
-        '--project-name',
-        name,
-        draft.path,
-      ], runInShell: Platform.isWindows);
+      final created = await Process.run(
+        Toolchain.instance.require(config.flutterExecutable),
+        ['create', '--no-pub', '--project-name', name, draft.path],
+        environment: Toolchain.instance.environment,
+        runInShell: Platform.isWindows,
+      );
       if (created.exitCode != 0) {
         return Result(null, true, 'flutter create failed: ${created.stderr}');
       }
@@ -148,13 +157,37 @@ class AppProjectServiceImp implements AppProjectService {
   }
 
   @override
+  Result<Map<String, List<CodeBlock>>> controlTriggers(String appDirectory) {
+    try {
+      return Result(
+        {
+          for (final kind in readControls(appDirectory))
+            kind['name'] as String: [
+              for (final trigger in kind['triggers'] as List<dynamic>? ?? [])
+                CodeBlockModel.fromJson(trigger as Map<String, dynamic>)
+                    .toEntity(),
+            ],
+        },
+        false,
+        '',
+      );
+    } catch (error) {
+      return Result(null, true, 'Could not read the control triggers: $error');
+    }
+  }
+
+  @override
   Result<List<CodeBlock>> controlTypes(String appDirectory) {
     try {
-      final json = File('$appDirectory/assets/control_types.json')
+      _writeRegistry(appDirectory);
+      final app = File('$appDirectory/assets/control_types.json')
           .readAsStringSync();
       return Result(
         [
-          for (final type in jsonDecode(json) as List<dynamic>)
+          for (final type in [
+            ...readControls(appDirectory),
+            ...jsonDecode(app) as List<dynamic>,
+          ])
             CodeBlockModel.fromJson(type as Map<String, dynamic>).toEntity(),
         ],
         false,
@@ -166,6 +199,83 @@ class AppProjectServiceImp implements AppProjectService {
         true,
         'This app has no readable list of controls: $error',
       );
+    }
+  }
+
+  /// Lists the app's own control folders, so that the app can draw them.
+  void _writeRegistry(String app) {
+    final registry = '$app/lib/controls/registry.dart';
+    // The template's own is kept by hand, and older apps have none.
+    if (!File(registry).existsSync() ||
+        FileSystemEntity.identicalSync(
+          config.resolveProjectDirectory().path,
+          app,
+        )) {
+      return;
+    }
+    writeIfChanged(registry, registryOf(app));
+  }
+
+  /// Files beside the control folders, used by all of them.
+  static const _shared = 'shared parts';
+
+  /// The template's control files that differ in [app], by control. The list
+  /// of controls is left out: each app's is written from its own folders.
+  Map<String, Map<String, String>> _updates(String app) {
+    final template = config.resolveProjectDirectory().path;
+    final from = 'package:${dartPackage(template)}/';
+    final to = 'package:${dartPackage(app)}/';
+
+    const controls = '/lib/controls/';
+    final updates = <String, Map<String, String>>{};
+    for (final file in Directory(
+      '$template$controls',
+    ).listSync(recursive: true).whereType<File>()) {
+      final inside = file.path.substring(file.path.indexOf(controls) + 14);
+      if (inside == 'registry.dart') continue;
+      final target = File('$app$controls$inside');
+      final text = file.readAsStringSync().replaceAll(from, to);
+      if (target.existsSync() && target.readAsStringSync() == text) continue;
+      final control = inside.contains('/') ? inside.split('/').first : _shared;
+      (updates[control] ??= {})[target.path] = text;
+    }
+    return updates;
+  }
+
+  @override
+  Result<List<String>> controlsToReplace(String appDirectory) {
+    try {
+      return Result(
+        [
+          for (final MapEntry(key: control, value: files) in _updates(
+            appDirectory,
+          ).entries)
+            if (control != _shared &&
+                !builtInControls.contains(control) &&
+                files.keys.any((path) => File(path).existsSync()))
+              control,
+        ],
+        false,
+        '',
+      );
+    } catch (error) {
+      return Result(null, true, 'Could not compare the controls: $error');
+    }
+  }
+
+  @override
+  Result<List<String>> updateControls(String appDirectory) {
+    try {
+      // shortcut: control files only; a control needing a new package needs a
+      // new project, add the package too when one does.
+      final updates = _updates(appDirectory);
+      for (final files in updates.values) {
+        files.forEach(writeIfChanged);
+      }
+      _writeRegistry(appDirectory);
+      return Result([...updates.keys], false, '');
+    } catch (error) {
+      return Result(null, true, 'Could not update the controls: $error');
     }
   }
 

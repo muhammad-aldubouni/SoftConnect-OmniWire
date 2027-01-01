@@ -18,8 +18,6 @@ dependencies:
   #     url: "https://github.com/muhammad-aldubouni/softconnect_utilities.git"
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
   google_fonts: 
   webview_all: 
   webview_all_linux: 

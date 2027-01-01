@@ -6,7 +6,12 @@ set -e
 
 HOST="${1:?usage: ./gen-certs.sh <server IP or domain> [days for the server certificate]}"
 DAYS="${2:-3650}"
-if [[ "$HOST" =~ ^[0-9.]+$ || "$HOST" == *:* ]]; then SAN="IP.3"; else SAN="DNS.3"; fi
+if [[ "$HOST" =~ ^[0-9.]+$ || "$HOST" == *:* ]]; then
+    # Listed as a name too: some boards (Pico W) read only the names.
+    SAN=$'IP.3 = '"$HOST"$'\nDNS.3'
+else
+    SAN="DNS.3"
+fi
 
 CERT_DIR="certs"
 mkdir -p "$CERT_DIR"

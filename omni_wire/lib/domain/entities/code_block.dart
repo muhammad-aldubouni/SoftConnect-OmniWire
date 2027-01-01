@@ -1,4 +1,4 @@
-import 'package:omni_wire/core/enums/board.dart';
+import 'package:omni_wire/domain/entities/board.dart';
 import 'package:omni_wire/domain/entities/selection.dart';
 
 class CodeBlock {
@@ -7,7 +7,7 @@ class CodeBlock {
   final List<Selection> selections;
 
   /// Code for boards that need something other than [code].
-  final Map<Board, List<String>> boardCode;
+  final Map<String, List<String>> boardCode;
 
   CodeBlock({
     required this.name,
@@ -16,7 +16,7 @@ class CodeBlock {
     this.boardCode = const {},
   });
 
-  List<String> codeFor(Board board) => boardCode[board] ?? code;
+  List<String> codeFor(Board board) => boardCode[board.name] ?? code;
 
   CodeBlock getCopy(String id) => CodeBlock(
     name: name.replaceAll('<id>', id),

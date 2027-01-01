@@ -1,8 +1,9 @@
-import 'dart:convert';
+import 'package:omni_wire/services/app_project/app_project_service_imp.dart';
+import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/entities/app_controls.dart';
 import 'package:omni_wire/domain/entities/code_block.dart';
 import 'package:omni_wire/domain/entities/component.dart';
@@ -12,21 +13,24 @@ import 'package:omni_wire/domain/entities/project.dart';
 import 'package:omni_wire/domain/entities/room.dart';
 import 'package:omni_wire/domain/entities/selection.dart';
 import 'package:omni_wire/domain/entities/workflow.dart';
-import 'package:omni_wire/domain/models/code_block_model.dart';
 import 'package:omni_wire/services/code_generator/code_generator_service_imp.dart';
 import 'package:omni_wire/services/components/components_service_imp.dart';
 import 'package:omni_wire/services/connection/connection_service_imp.dart';
 
+import 'boards.dart';
+
 final generator = CodeGeneratorServiceImp();
+final kinds = AppProjectServiceImp(AppPreviewProjectConfig())
+    .controlTriggers('../app_template')
+    .data!;
 
 /// A control as the designer makes one, from the template's own types.
 CodeBlock control(String type, int number) {
-  final types = jsonDecode(
-    File('../app_template/assets/control_types.json').readAsStringSync(),
-  ) as List<dynamic>;
-  final block = CodeBlockModel.fromJson(
-    types.firstWhere((t) => (t as Map)['name'] == type) as Map<String, dynamic>,
-  ).toEntity().getCopy('');
+  final block = AppProjectServiceImp(AppPreviewProjectConfig())
+      .controlTypes('../app_template')
+      .data!
+      .firstWhere((t) => t.name == type)
+      .getCopy('');
   return CodeBlock(
     name: '${type}_$number',
     code: block.code,
@@ -59,14 +63,16 @@ Project project() {
   final project = Project(
     name: 'home',
     path: '/home',
-    board: Board.esp32,
+    board: esp32,
     components: [one, two],
     workflows: [],
     controls: [],
     sections: [Room('Hall', controls)],
   );
-  CodeBlock trigger(String name) =>
-      controlTriggers(project).firstWhere((t) => t.name == name).getCopy('');
+  CodeBlock trigger(String name) => controlTriggers(
+    project,
+    kinds,
+  ).firstWhere((t) => t.name == name).getCopy('');
   CodeBlock action(Component component, String words) =>
       component.actions.firstWhere((a) => a.name.contains(words)).getCopy('');
   void when(String name, CodeBlock action) => project.workflows.add(
@@ -103,6 +109,17 @@ const settings = ConnectionSettings(
 );
 
 void main() {
+  test('each control offers the triggers its settings file lists', () {
+    final names = [for (final t in controlTriggers(project(), kinds)) t.name];
+    expect(names, containsAll(['switch_1 is on', 'slider_2 is above']));
+    // A choice has one for each option filled in, and none for an empty one.
+    expect(names.where((name) => name.startsWith('choice_4 is')), [
+      'choice_4 is Off',
+      'choice_4 is Low',
+      'choice_4 is High',
+    ]);
+  });
+
   test('only a project that uses the app goes online', () {
     final offline = project()..workflows.clear();
     final sketch = generator.generate(offline);
@@ -182,15 +199,15 @@ int main() {
     gone.sections.single.controls.removeAt(2);
     expect(error(gone), contains('button_3, which is no longer'));
 
-    final uno = project();
+    final app = project();
     final onUno = Project(
       name: 'u',
       path: '/u',
-      board: Board.arduinoUno,
+      board: uno,
       components: [],
-      workflows: uno.workflows,
+      workflows: app.workflows,
       controls: [],
-      sections: uno.sections,
+      sections: app.sections,
     );
     expect(error(onUno), contains('no Wi-Fi'));
 

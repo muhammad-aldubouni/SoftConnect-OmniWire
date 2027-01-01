@@ -25,6 +25,45 @@ class DesignerViewmodel extends ChangeNotifier {
   /// What went wrong last. Shown in the panel: the preview hides notices.
   String message = '';
 
+  /// What an update of the controls did, or is about to do.
+  String note = '';
+  bool _replacing = false;
+
+  bool get hasApp => _app != null;
+
+  /// Copies the template's controls into the project's app. Asks for a second
+  /// press when that would write over changes made in this project.
+  void updateControls() {
+    final app = _app;
+    if (app == null) return;
+    message = note = '';
+    if (!_replacing) {
+      final replaced = apps.controlsToReplace(app);
+      if (replaced.error) {
+        message = replaced.errorMessage;
+        return notifyListeners();
+      }
+      if (replaced.data!.isNotEmpty) {
+        _replacing = true;
+        note =
+            "This replaces this project's ${replaced.data!.join(', ')} with "
+            "the template's. Press again to go ahead.";
+        return notifyListeners();
+      }
+    }
+    _replacing = false;
+    final copied = apps.updateControls(app);
+    if (copied.error) {
+      message = copied.errorMessage;
+    } else {
+      note = copied.data!.isEmpty
+          ? 'The controls are up to date.'
+          : 'Copied from the template: ${copied.data!.join(', ')}.';
+    }
+    _typesApp = null; // read the list again
+    notifyListeners();
+  }
+
   Project? _project;
   String? _typesApp;
   List<CodeBlock> _types = [];
@@ -192,7 +231,8 @@ class DesignerViewmodel extends ChangeNotifier {
     if (!identical(shell.currentProject, _project)) {
       _project = shell.currentProject;
       selected = null;
-      message = '';
+      message = note = '';
+      _replacing = false;
     }
     notifyListeners();
   }

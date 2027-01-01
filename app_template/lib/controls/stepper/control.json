@@ -1,0 +1,33 @@
+{
+  "order": 4,
+  "name": "stepper",
+  "code": [],
+  "selections": [
+    {"name": "Label", "replace": "label", "input_type": "text", "range": null, "items": [], "value": "Stepper"},
+    {"name": "Icon", "replace": "icon", "input_type": "range", "range": "selection", "items": [["light", "Light"], ["fan", "Fan"], ["power", "Power"], ["lock", "Lock"], ["window", "Window"], ["heat", "Heating"], ["water", "Water"], ["tv", "TV"], ["music", "Music"], ["door", "Door"], ["garage", "Garage"], ["bed", "Bedroom"], ["kitchen", "Kitchen"], ["camera", "Camera"], ["bell", "Bell"], ["home", "Home"], ["sun", "Sun"]], "value": "heat"},
+    {"name": "Minimum", "replace": "min", "input_type": "range", "range": "-100000:100000", "items": [], "value": "16"},
+    {"name": "Maximum", "replace": "max", "input_type": "range", "range": "-100000:100000", "items": [], "value": "30"},
+    {"name": "Step", "replace": "step", "input_type": "range", "range": "1:100000", "items": [], "value": "1"}
+  ],
+  "triggers": [
+    {
+      "name": "<id> changes",
+      "code": ["if (app_<id>_changed) {", "\t<code_block>", "}"],
+      "selections": []
+    },
+    {
+      "name": "<id> is above",
+      "code": ["if (app_<id>_value.length() && app_<id>_value.toFloat() > $level) {", "\t<code_block>", "}"],
+      "selections": [
+        {"name": "Value", "replace": "$level", "input_type": "range", "range": "-100000:100000", "items": [], "value": ""}
+      ]
+    },
+    {
+      "name": "<id> is below",
+      "code": ["if (app_<id>_value.length() && app_<id>_value.toFloat() < $level) {", "\t<code_block>", "}"],
+      "selections": [
+        {"name": "Value", "replace": "$level", "input_type": "range", "range": "-100000:100000", "items": [], "value": ""}
+      ]
+    }
+  ]
+}

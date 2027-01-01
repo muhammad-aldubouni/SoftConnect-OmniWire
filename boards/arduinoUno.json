@@ -1,0 +1,209 @@
+{
+	"order": 2,
+	"label": "Arduino Uno",
+	"fqbn": "arduino:avr:uno",
+	"pins": {
+		"output": [
+			[
+				"3",
+				"PWM"
+			],
+			[
+				"5",
+				"PWM"
+			],
+			[
+				"6",
+				"PWM"
+			],
+			[
+				"9",
+				"PWM"
+			],
+			[
+				"10",
+				"PWM"
+			],
+			[
+				"11",
+				"PWM"
+			]
+		],
+		"button": [
+			[
+				"2",
+				"safe to use"
+			],
+			[
+				"3",
+				"safe to use"
+			],
+			[
+				"4",
+				"safe to use"
+			],
+			[
+				"5",
+				"safe to use"
+			],
+			[
+				"6",
+				"safe to use"
+			],
+			[
+				"7",
+				"safe to use"
+			],
+			[
+				"8",
+				"safe to use"
+			],
+			[
+				"9",
+				"safe to use"
+			],
+			[
+				"10",
+				"safe to use"
+			],
+			[
+				"11",
+				"safe to use"
+			],
+			[
+				"12",
+				"safe to use"
+			],
+			[
+				"13",
+				"onboard LED"
+			]
+		],
+		"input": [
+			[
+				"2",
+				"safe to use"
+			],
+			[
+				"3",
+				"safe to use"
+			],
+			[
+				"4",
+				"safe to use"
+			],
+			[
+				"5",
+				"safe to use"
+			],
+			[
+				"6",
+				"safe to use"
+			],
+			[
+				"7",
+				"safe to use"
+			],
+			[
+				"8",
+				"safe to use"
+			],
+			[
+				"9",
+				"safe to use"
+			],
+			[
+				"10",
+				"safe to use"
+			],
+			[
+				"11",
+				"safe to use"
+			],
+			[
+				"12",
+				"safe to use"
+			],
+			[
+				"13",
+				"onboard LED"
+			]
+		],
+		"servo": [
+			[
+				"2",
+				"safe to use"
+			],
+			[
+				"3",
+				"safe to use"
+			],
+			[
+				"4",
+				"safe to use"
+			],
+			[
+				"5",
+				"safe to use"
+			],
+			[
+				"6",
+				"safe to use"
+			],
+			[
+				"7",
+				"safe to use"
+			],
+			[
+				"8",
+				"safe to use"
+			],
+			[
+				"9",
+				"safe to use"
+			],
+			[
+				"10",
+				"safe to use"
+			],
+			[
+				"11",
+				"safe to use"
+			],
+			[
+				"12",
+				"safe to use"
+			],
+			[
+				"13",
+				"safe to use"
+			]
+		],
+		"analog": [
+			[
+				"A0",
+				"analog input"
+			],
+			[
+				"A1",
+				"analog input"
+			],
+			[
+				"A2",
+				"analog input"
+			],
+			[
+				"A3",
+				"analog input"
+			],
+			[
+				"A4",
+				"analog input"
+			],
+			[
+				"A5",
+				"analog input"
+			]
+		]
+	}
+}

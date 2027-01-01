@@ -1,8 +1,6 @@
 import 'package:omni_wire/core/services_registeration.dart';
-import 'package:omni_wire/core/themeing/themes.dart';
 import 'package:omni_wire/presentation/viewmodels/appearance_viewmodel.dart';
 import 'package:omni_wire/presentation/views/connection.dart';
-import 'package:omni_wire/presentation/widgets/canvas_header.dart';
 import 'package:omni_wire/presentation/widgets/form_card.dart';
 import 'package:state_shell/material.dart';
 
@@ -22,7 +20,27 @@ class Appearance extends StatelessWidget {
             icon: Icons.palette_outlined,
             'OmniWire only, not your app',
             [
-              SwitchRow('Dark theme', EnterpriseColors.isDark, useDarkTheme),
+              SegmentedButton<ThemeMode>(
+                segments: const [
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    icon: Icon(Icons.computer),
+                    label: Text('Follow system'),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.light,
+                    icon: Icon(Icons.light_mode_outlined),
+                    label: Text('Light'),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.dark,
+                    icon: Icon(Icons.dark_mode_outlined),
+                    label: Text('Dark'),
+                  ),
+                ],
+                selected: {vm.theme},
+                onSelectionChanged: (chosen) => vm.setTheme(chosen.single),
+              ),
               SwitchRow('Glass panels', vm.glassPanels, vm.setGlassPanels),
               SwitchRow('Animations', vm.animations, vm.setAnimations),
             ],

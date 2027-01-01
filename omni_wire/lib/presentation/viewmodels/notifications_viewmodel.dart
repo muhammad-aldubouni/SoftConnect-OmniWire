@@ -5,11 +5,15 @@ import 'package:flutter/foundation.dart';
 enum NoticeType { success, error, info }
 
 class Notice {
-  Notice(this.id, this.type, this.message);
+  Notice(this.id, this.type, this.message, {this.action, this.onAction});
 
   final int id;
   final NoticeType type;
   final String message;
+
+  /// The label of the notice's button, if it has one.
+  final String? action;
+  final VoidCallback? onAction;
 
   /// Set while the card fades out.
   bool closing = false;
@@ -28,7 +32,16 @@ class NotificationsViewmodel extends ChangeNotifier {
   void error(String message) => _show(NoticeType.error, message);
   void info(String message) => _show(NoticeType.info, message);
 
-  void _show(NoticeType type, String message) {
+  /// Stays until closed or its button is pressed.
+  void offer(String message, String action, VoidCallback onAction) =>
+      _show(NoticeType.info, message, action: action, onAction: onAction);
+
+  void _show(
+    NoticeType type,
+    String message, {
+    String? action,
+    VoidCallback? onAction,
+  }) {
     // The same message again replaces the old one, and four is enough.
     notices
         .where((n) => n.type == type && n.message == message)
@@ -36,9 +49,15 @@ class NotificationsViewmodel extends ChangeNotifier {
         .forEach(_remove);
     if (notices.length == 4) _remove(notices.first);
 
-    final notice = Notice(_nextId++, type, message);
+    final notice = Notice(
+      _nextId++,
+      type,
+      message,
+      action: action,
+      onAction: onAction,
+    );
     notices.add(notice);
-    if (type != NoticeType.error) {
+    if (type != NoticeType.error && action == null) {
       _timers[notice.id] = Timer(lifetime, () => dismiss(notice));
     }
     notifyListeners();

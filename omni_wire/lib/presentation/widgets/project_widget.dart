@@ -1,4 +1,4 @@
-import 'package:omni_wire/core/enums/board.dart';
+import 'package:omni_wire/domain/entities/board.dart';
 
 import 'dart:async';
 
@@ -87,7 +87,7 @@ Future<void> runProjectAction(
     case ProjectMenuAction.create:
       final project = await showDialog<_NewProject>(
         context: context,
-        builder: (_) => const _CreateProjectDialog(),
+        builder: (_) => _CreateProjectDialog(vm.boards),
       );
       if (project == null) return;
       final result = await vm.createProject(project.name, project.board);
@@ -120,7 +120,9 @@ void _leaveStartScreen(IdeShellViewmodel vm) {
 }
 
 class _CreateProjectDialog extends StatefulWidget {
-  const _CreateProjectDialog();
+  const _CreateProjectDialog(this.boards);
+
+  final List<Board> boards;
 
   @override
   State<_CreateProjectDialog> createState() => _CreateProjectDialogState();
@@ -129,7 +131,7 @@ class _CreateProjectDialog extends StatefulWidget {
 class _CreateProjectDialogState extends State<_CreateProjectDialog> {
   final TextEditingController _nameController = TextEditingController();
   String? _validationMessage;
-  Board _board = Board.values.first;
+  late Board _board = widget.boards.first;
 
   @override
   void dispose() {
@@ -196,7 +198,7 @@ class _CreateProjectDialogState extends State<_CreateProjectDialog> {
                   labelStyle: TextStyle(color: EnterpriseColors.textMuted),
                 ),
                 items: [
-                  for (final board in Board.values)
+                  for (final board in widget.boards)
                     DropdownMenuItem(value: board, child: Text(board.label)),
                 ],
                 onChanged: (board) => _board = board ?? _board,

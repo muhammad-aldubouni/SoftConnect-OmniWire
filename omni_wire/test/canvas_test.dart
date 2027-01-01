@@ -1,7 +1,9 @@
+import 'package:omni_wire/services/app_previewer/app_preview_project_config.dart';
+import 'package:omni_wire/services/app_project/app_project_service_imp.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/entities/condition_group.dart';
 import 'package:omni_wire/presentation/viewmodels/embedded_code_builder_viewmodel.dart';
 import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
@@ -13,6 +15,8 @@ import 'package:omni_wire/services/components/components_service_imp.dart';
 import 'package:omni_wire/services/firmware/firmware_service_imp.dart';
 import 'package:omni_wire/services/project/project_service_imp.dart';
 import 'package:state_shell/material.dart';
+
+import 'boards.dart';
 
 class _Picker implements ProjectPathPicker {
   _Picker(this.directory);
@@ -41,8 +45,9 @@ void main() {
       ComponentsServiceImp()..componentPath = '../components',
       shell,
       NotificationsViewmodel(),
+      AppProjectServiceImp(AppPreviewProjectConfig()),
     );
-    await shell.createProject('p', Board.esp32);
+    await shell.createProject('p', esp32);
   });
 
   tearDown(() => temporary.deleteSync(recursive: true));

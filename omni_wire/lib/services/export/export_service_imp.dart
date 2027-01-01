@@ -7,6 +7,7 @@ import 'package:omni_wire/domain/entities/result.dart';
 import 'package:omni_wire/domain/models/export_settings_model.dart';
 import 'package:omni_wire/services/export/export_service.dart';
 import 'package:omni_wire/services/export/server_files.dart';
+import 'package:omni_wire/services/toolchain/toolchain.dart';
 
 class ExportServiceImp implements ExportService {
   ExportServiceImp({String? source, String? go})
@@ -14,11 +15,12 @@ class ExportServiceImp implements ExportService {
           source ??
           Platform.environment['OMNIWIRE_BROKER_SOURCE'] ??
           '../borker',
-      go = go ?? Platform.environment['OMNIWIRE_GO_EXECUTABLE'] ?? 'go';
+      _go = go ?? Platform.environment['OMNIWIRE_GO_EXECUTABLE'];
 
   /// The broker's Go code.
   final String source;
-  final String go;
+  final String? _go;
+  String get go => _go ?? Toolchain.instance.go;
 
   /// Apart from the local broker's settings: this one describes a server.
   File _settings(String project) => File('$project/export.json');
@@ -76,11 +78,12 @@ class ExportServiceImp implements ExportService {
       work = Directory.systemTemp.createTempSync('omni-export-');
       final binary = '${work.path}/mqtts-broker';
       final built = await Process.run(
-        go,
+        Toolchain.instance.require(go),
         ['build', '-trimpath', '-ldflags=-s -w', '-o', binary, '.'],
         workingDirectory: Directory(source).absolute.path,
         // Without cgo it needs nothing from the server's system.
         environment: {
+          ...Toolchain.instance.environment,
           'CGO_ENABLED': '0',
           'GOOS': settings.os.goOs,
           'GOARCH': settings.cpu.goArch,

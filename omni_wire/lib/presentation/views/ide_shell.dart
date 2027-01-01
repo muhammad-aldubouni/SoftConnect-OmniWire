@@ -1,3 +1,10 @@
+import 'package:omni_wire/presentation/views/library.dart';
+import 'package:omni_wire/presentation/viewmodels/boards_viewmodel.dart';
+import 'package:omni_wire/presentation/viewmodels/wifi_viewmodel.dart';
+import 'package:omni_wire/presentation/viewmodels/components_viewmodel.dart';
+import 'package:omni_wire/presentation/viewmodels/controls_viewmodel.dart';
+import 'package:omni_wire/presentation/viewmodels/notifications_viewmodel.dart';
+import 'package:omni_wire/presentation/viewmodels/toolchain_viewmodel.dart';
 import 'package:omni_wire/presentation/viewmodels/appearance_viewmodel.dart';
 import 'package:omni_wire/presentation/views/about.dart';
 import 'package:omni_wire/presentation/views/deploy.dart';
@@ -29,6 +36,7 @@ import 'package:omni_wire/presentation/views/embedded_code_builder.dart';
 import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
 import 'package:state_shell/material.dart';
 import 'package:state_shell/state_management.dart';
+import 'package:omni_wire/presentation/views/tools.dart';
 
 class IDEShell extends StatefulWidget {
   const IDEShell({super.key});
@@ -42,6 +50,7 @@ class _IDEShellState extends State<IDEShell> {
   final AppearanceViewmodel appearance = serviceContainer.get();
   late final AppLifecycleListener _lifecycle;
   bool _appKept = false;
+  bool _warned = false;
   String? _appProject;
 
   @override
@@ -53,12 +62,39 @@ class _IDEShellState extends State<IDEShell> {
     // the app forgets its saved login.
     _lifecycle = AppLifecycleListener(
       onExitRequested: () async {
+        // Both, so that one that fails does not keep the other from saving.
+        final boards = serviceContainer.get<BoardsViewmodel>().saveAll();
+        final parts = serviceContainer.get<ComponentsViewmodel>().saveAll();
+        final wifi = serviceContainer.get<WifiViewmodel>().saveAll();
+        if ((!boards || !parts || !wifi) && !_warned) {
+          _warned = true;
+          serviceContainer.get<NotificationsViewmodel>().error(
+            'Something edited in the Library could not be saved. Close '
+            'again to leave without it.',
+          );
+          return AppExitResponse.cancel;
+        }
         await serviceContainer.get<AppPreviewRunnerService>().stop();
+        await serviceContainer.get<ControlsViewmodel>().leave();
         await serviceContainer.get<BrokerService>().stop();
         return AppExitResponse.exit;
       },
     );
     super.initState();
+    // After the first frame, so that the notice slides in.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _offerTools());
+  }
+
+  void _offerTools() {
+    if (serviceContainer.get<ToolchainViewmodel>().ready) return;
+    serviceContainer.get<NotificationsViewmodel>().offer(
+      'The tools OmniWire builds with are not installed.',
+      'Install',
+      () {
+        vm.viewTools();
+        updateTools();
+      },
+    );
   }
 
   @override
@@ -127,7 +163,12 @@ class _IDEShellState extends State<IDEShell> {
   bool _shown(int tab) => vm.tabsState.data[tab];
 
   bool get _inSettings =>
-      _shown(2) || _shown(4) || _shown(5) || _shown(6) || _shown(7);
+      _shown(2) ||
+      _shown(4) ||
+      _shown(5) ||
+      _shown(6) ||
+      _shown(7) ||
+      _shown(8);
 
   Widget _navigation() => GlassPanel(
     padding: const EdgeInsets.all(12),
@@ -153,6 +194,7 @@ class _IDEShellState extends State<IDEShell> {
           vm.viewAppBuilder,
         ),
         NavItem('Firmware', Icons.memory, _shown(3), vm.viewFirmware),
+        NavItem('Library', Icons.widgets_outlined, _shown(9), vm.viewLibrary),
         const Spacer(),
         NavItem(
           'Settings',
@@ -187,7 +229,11 @@ class _IDEShellState extends State<IDEShell> {
               child: Column(children: [AppBuilder()]),
             ),
           ),
-        if (!showApp) _entering(_inSettings ? _settings() : _workTab()),
+        // Like App Builder, no entrance: its preview cannot follow one.
+        if (_shown(9))
+          const Library()
+        else if (!showApp)
+          _entering(_inSettings ? _settings() : _workTab()),
       ],
     );
   }
@@ -218,7 +264,9 @@ class _IDEShellState extends State<IDEShell> {
   }
 
   Widget _settings() {
-    final (title, page) = _shown(7)
+    final (title, page) = _shown(8)
+        ? ('Tools', Tools())
+        : _shown(7)
         ? ('Deploy', Column(children: [Deploy()]))
         : _shown(4)
         ? ('Broker', Column(children: [Broker()]))
@@ -253,6 +301,7 @@ class _IDEShellState extends State<IDEShell> {
                   _shown(5),
                   vm.viewAppearance,
                 ),
+                NavItem('Tools', Icons.build_outlined, _shown(8), vm.viewTools),
                 NavItem('About', Icons.info_outline, _shown(6), vm.viewAbout),
               ],
             ),

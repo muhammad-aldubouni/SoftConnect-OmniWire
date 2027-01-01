@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:omni_wire/core/enums/board.dart';
 import 'package:omni_wire/domain/entities/code_block.dart';
 import 'package:omni_wire/domain/entities/component.dart';
 import 'package:omni_wire/domain/entities/condition_group.dart';
@@ -12,20 +11,22 @@ import 'package:omni_wire/domain/entities/workflow.dart';
 import 'package:omni_wire/domain/models/component_model.dart';
 import 'package:omni_wire/domain/models/project_model.dart';
 
+import 'boards.dart';
+
 Component loadServo() => ComponentModel.fromJson(
-  jsonDecode(File('../components/component_file.json').readAsStringSync())
+  jsonDecode(File('../components/servo.json').readAsStringSync())
       as Map<String, dynamic>,
 ).toEntity();
 
 void main() {
   test('the servo component has code and pins for every board', () {
     final servo = loadServo().getCopy('1');
-    for (final board in Board.values) {
-      expect(servo.boards[board]!.includes, isNotEmpty);
+    for (final board in [esp32, uno]) {
+      expect(servo.boards[board.name]!.includes, isNotEmpty);
       expect(servo.setup.selections.first.itemsFor(board), isNotEmpty);
       expect(servo.setup.codeFor(board).join(), isNot(contains('<id>')));
     }
-    expect(servo.boards[Board.arduinoUno]!.includes, ['#include <Servo.h>']);
+    expect(servo.boards['arduinoUno']!.includes, ['#include <Servo.h>']);
   });
 
   test('a saved project keeps the code of both boards', () {
@@ -33,14 +34,14 @@ void main() {
       name: 'blink <id>',
       code: ['shared <id>'],
       boardCode: {
-        Board.arduinoUno: ['uno <id>'],
+        'arduinoUno': ['uno <id>'],
       },
       selections: [],
     ).getCopy('1');
     final project = Project(
       name: 'p',
       path: '/p',
-      board: Board.esp32,
+      board: esp32,
       components: [loadServo()],
       workflows: [
         Workflow(
@@ -71,15 +72,15 @@ void main() {
       group.conditions.single as CodeBlock,
       loaded.sections.single.controls.single,
     ]) {
-      expect(saved.codeFor(Board.esp32), ['shared 1']);
-      expect(saved.codeFor(Board.arduinoUno), ['uno 1']);
+      expect(saved.codeFor(esp32), ['shared 1']);
+      expect(saved.codeFor(uno), ['uno 1']);
     }
     expect(
-      loaded.components.single.boards[Board.esp32]!.libraries.single.url,
+      loaded.components.single.boards['esp32']!.libraries.single.url,
       'https://github.com/madhephaestus/ESP32Servo',
     );
     final pins = loaded.components.single.setup.selections.first;
-    expect(pins.itemsFor(Board.arduinoUno)!.first.$1, '2');
+    expect(pins.itemsFor(uno)!.first.$1, '2');
   });
 
   test('rooms saved before they had names still open', () {
@@ -98,10 +99,10 @@ void main() {
 
   test('a missing board loads as ESP32 and an unknown one is rejected', () {
     final json = <String, dynamic>{'name': 'p', 'path': '/p'};
-    expect(ProjectModel.fromJson(json).board, Board.esp32);
+    expect(ProjectModel.fromJson(json).board, esp32);
     expect(
       () => ProjectModel.fromJson({...json, 'board': 'pic16'}),
-      throwsArgumentError,
+      throwsFormatException,
     );
   });
 }
