@@ -4,6 +4,7 @@ import 'package:omni_wire/domain/entities/export_settings.dart';
 import 'package:omni_wire/presentation/viewmodels/ide_shell_viewmodel.dart';
 import 'package:omni_wire/presentation/viewmodels/notifications_viewmodel.dart';
 import 'package:omni_wire/services/export/export_service.dart';
+import 'package:omni_wire/services/export/server_files.dart';
 import 'package:omni_wire/services/project/project_servcie.dart';
 
 Future<String?> _pickFolder() async =>
@@ -31,6 +32,9 @@ class ExportViewmodel extends ChangeNotifier {
 
   /// The last zip written.
   String? exported;
+
+  /// How the last zip is installed.
+  String installCommand = '';
   String? _exportedProject;
 
   String? get directory => projects.projectDirectory;
@@ -66,6 +70,7 @@ class ExportViewmodel extends ChangeNotifier {
         notices.error(made.errorMessage);
       } else {
         exported = made.data;
+        installCommand = ServerFiles(settings).installCommand;
         _exportedProject = project;
         notices.success('Exported.');
       }

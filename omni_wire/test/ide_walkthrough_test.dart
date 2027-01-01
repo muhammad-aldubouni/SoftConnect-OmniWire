@@ -276,6 +276,12 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
+    await tap(find.text('Live deploy'));
+    await tap(find.text('Check status'));
+    expect(find.text("Enter the server's name or IP."), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
     // The IDE's own settings.
     await tap(find.text('Appearance'));
     await tap(find.byType(Switch).at(1));

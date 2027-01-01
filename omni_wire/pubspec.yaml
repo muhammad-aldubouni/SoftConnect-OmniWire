@@ -8,7 +8,6 @@ environment:
 
 dependencies:
   get_it:
-  encrypt:
   archive:
   crypto:
   state_shell:
@@ -25,6 +24,7 @@ dependencies:
   webview_all: 
   webview_all_linux: 
   file_picker: 
+  dartssh2: ^4.6.0
 
 dev_dependencies:
   flutter_test:

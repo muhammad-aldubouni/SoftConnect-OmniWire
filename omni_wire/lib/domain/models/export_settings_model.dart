@@ -6,6 +6,7 @@ class ExportSettingsModel {
     String text(String key, String fallback) =>
         json[key] as String? ?? fallback;
     return ExportSettings(
+      os: ServerOs.values.asNameMap()[json['os']] ?? empty.os,
       cpu: ServerCpu.values.asNameMap()[json['cpu']] ?? empty.cpu,
       certificates:
           CertificateSource.values.asNameMap()[json['certificates']] ??
@@ -23,6 +24,7 @@ class ExportSettingsModel {
   }
 
   static Map<String, dynamic> toJson(ExportSettings settings) => {
+    'os': settings.os.name,
     'cpu': settings.cpu.name,
     'certificates': settings.certificates.name,
     'host': settings.host,

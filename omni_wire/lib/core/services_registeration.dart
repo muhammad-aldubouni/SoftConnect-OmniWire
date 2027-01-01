@@ -32,6 +32,10 @@ import 'package:omni_wire/presentation/viewmodels/export_viewmodel.dart';
 import 'package:omni_wire/services/export/export_service.dart';
 import 'package:omni_wire/services/export/export_service_imp.dart';
 
+import 'package:omni_wire/presentation/viewmodels/live_deploy_viewmodel.dart';
+import 'package:omni_wire/services/deploy/deploy_service.dart';
+import 'package:omni_wire/services/deploy/deploy_service_imp.dart';
+
 final GetIt serviceContainer = GetIt.instance;
 
 void registerServices() async {
@@ -39,6 +43,17 @@ void registerServices() async {
   serviceContainer.registerLazySingleton<ExportService>(ExportServiceImp.new);
   serviceContainer.registerLazySingleton(
     () => ExportViewmodel(
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+    ),
+  );
+  serviceContainer.registerLazySingleton<DeployService>(
+    () => DeployServiceImp(serviceContainer.get()),
+  );
+  serviceContainer.registerLazySingleton(
+    () => LiveDeployViewmodel(
       serviceContainer.get(),
       serviceContainer.get(),
       serviceContainer.get(),

@@ -53,10 +53,9 @@ class ExportServiceImp implements ExportService {
   }
 
   @override
-  Future<Result<String>> exportZip(
+  Future<Result<Map<String, List<int>>>> bundle(
     String projectDirectory,
     ExportSettings settings,
-    String folder,
   ) async {
     if (settings.problem case final problem?) {
       return Result(null, true, problem);
@@ -80,10 +79,10 @@ class ExportServiceImp implements ExportService {
         go,
         ['build', '-trimpath', '-ldflags=-s -w', '-o', binary, '.'],
         workingDirectory: Directory(source).absolute.path,
-        // Without cgo it needs nothing from the server's Linux.
+        // Without cgo it needs nothing from the server's system.
         environment: {
           'CGO_ENABLED': '0',
-          'GOOS': 'linux',
+          'GOOS': settings.os.goOs,
           'GOARCH': settings.cpu.goArch,
           'GOARM': '6',
         },
@@ -92,37 +91,52 @@ class ExportServiceImp implements ExportService {
         return Result(null, true, 'go build failed: ${built.stderr}');
       }
 
-      // The zip carries no Unix permissions: the scripts set them.
-      final archive = Archive();
-      void add(String name, List<int> bytes) => archive.addFile(
-        ArchiveFile('${ServerFiles.service}/$name', bytes.length, bytes),
-      );
-      void text(String name, String content) => add(name, utf8.encode(content));
       final files = ServerFiles(settings);
-      add('mqtts-broker', File(binary).readAsBytesSync());
-      add('users.json', users.readAsBytesSync());
-      text('install.sh', files.installScript);
-      text('uninstall.sh', ServerFiles.uninstallScript);
-      text('run.sh', files.runScript);
-      text('${ServerFiles.service}.service', files.unit);
-      text('README.txt', files.readme);
+      final bundle = <String, List<int>>{
+        files.program: File(binary).readAsBytesSync(),
+        'users.json': users.readAsBytesSync(),
+        for (final MapEntry(:key, :value) in files.files.entries)
+          key: utf8.encode(value),
+      };
 
       if (settings.certificates == CertificateSource.omniwire) {
         final failed = await _certificates(projectDirectory, settings, work);
         if (failed != null) return Result(null, true, failed);
         for (final name in ['ca.crt', 'server.crt', 'server.key']) {
-          add(
-            'certs/$name',
-            File('${work.path}/certs/$name').readAsBytesSync(),
-          );
+          bundle['certs/$name'] = File('${work.path}/certs/$name')
+              .readAsBytesSync();
         }
       }
+      return Result(bundle, false, '');
+    } catch (error) {
+      return Result(null, true, 'Could not pack the broker: $error');
+    } finally {
+      work?.deleteSync(recursive: true);
+    }
+  }
 
+  @override
+  Future<Result<String>> exportZip(
+    String projectDirectory,
+    ExportSettings settings,
+    String folder,
+  ) async {
+    final packed = await bundle(projectDirectory, settings);
+    if (packed.error) return Result(null, true, packed.errorMessage);
+    try {
+      // The zip carries no Unix permissions: the scripts set them.
+      final archive = Archive();
+      for (final MapEntry(:key, :value) in packed.data!.entries) {
+        archive.addFile(
+          ArchiveFile('${ServerFiles.service}/$key', value.length, value),
+        );
+      }
       final project = Directory(projectDirectory).uri.pathSegments
           .where((part) => part.isNotEmpty)
           .last;
       final zip = File(
-        '$folder/${ServerFiles.service}-$project-${settings.cpu.goArch}.zip',
+        '$folder/${ServerFiles.service}-$project-'
+        '${settings.os.name}-${settings.cpu.goArch}.zip',
       );
       zip.createSync();
       if (!Platform.isWindows) await Process.run('chmod', ['600', zip.path]);
@@ -130,8 +144,6 @@ class ExportServiceImp implements ExportService {
       return Result(zip.path, false, '');
     } catch (error) {
       return Result(null, true, 'Could not export the broker: $error');
-    } finally {
-      work?.deleteSync(recursive: true);
     }
   }
 

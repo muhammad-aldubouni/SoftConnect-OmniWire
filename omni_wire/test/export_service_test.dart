@@ -96,10 +96,66 @@ void main() {
     expect(Directory('$folder/certs').existsSync(), isFalse);
     final unit = File('$folder/omniwire-broker.service').readAsStringSync();
     expect(unit, contains('LoadCredential=key:/etc/ssl/private/key.pem'));
-    expect(unit, contains(r'-key ${CREDENTIALS_DIRECTORY}/key'));
+    expect(unit, contains(r'"-key" "${CREDENTIALS_DIRECTORY}/key"'));
     final header = File('$folder/mqtts-broker').readAsBytesSync();
     expect(header[18], 0xB7); // an ARM64 program
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('Windows and macOS get their own programs and installers', () async {
+    final windows = await exporter.bundle(
+      project,
+      const ExportSettings(
+        os: ServerOs.windows,
+        certificates: CertificateSource.own,
+        certificatePath: r'C:\My Certs\chain.pem',
+        keyPath: r'C:\My Certs\key.pem',
+      ),
+    );
+    expect(windows.errorMessage, '');
+    expect(
+      windows.data!.keys,
+      containsAll(['mqtts-broker.exe', 'install.ps1', 'service.bat']),
+    );
+    expect(windows.data!['mqtts-broker.exe']!.take(2), 'MZ'.codeUnits);
+    final install = utf8.decode(windows.data!['install.ps1']!);
+    expect(install, contains(r"-LiteralPath 'C:\My Certs\key.pem'"));
+    // Protected before anything secret is copied in.
+    expect(
+      install.indexOf('icacls'),
+      lessThan(install.indexOf('Copy-Item mqtts-broker.exe')),
+    );
+
+    final mac = await exporter.bundle(
+      project,
+      const ExportSettings(
+        os: ServerOs.mac,
+        cpu: ServerCpu.arm64,
+        host: 'mac.local',
+      ),
+    );
+    expect(mac.errorMessage, '');
+    expect(mac.data!['mqtts-broker']!.take(4), [0xCF, 0xFA, 0xED, 0xFE]);
+    expect(mac.data!.keys, contains('certs/server.key'));
+    final folder = temporary.createTempSync('mac-').path;
+    for (final name in [
+      'install.sh',
+      'uninstall.sh',
+      'com.omniwire.broker.plist',
+    ]) {
+      File('$folder/$name').writeAsBytesSync(mac.data![name]!);
+    }
+    for (final script in ['install.sh', 'uninstall.sh']) {
+      expect((await Process.run('sh', ['-n', '$folder/$script'])).exitCode, 0);
+    }
+    final plist = await Process.run('python3', [
+      '-I',
+      '-c',
+      'import plistlib,sys;'
+          'print(plistlib.load(open(sys.argv[1],"rb"))["ProgramArguments"][0])',
+      '$folder/com.omniwire.broker.plist',
+    ]);
+    expect(plist.stdout, contains('/usr/local/omniwire-broker/mqtts-broker'));
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('what cannot work is refused, and choices are kept', () async {
     String? problem(ExportSettings settings) => settings.problem;
