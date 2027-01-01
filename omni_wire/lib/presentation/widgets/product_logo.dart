@@ -26,7 +26,13 @@ class ProductLogo extends StatelessWidget {
       child: Stack(
         children: [
           layer('letters', EnterpriseColors.textBright),
-          layer('wire'),
+          // SoftConnect's blue, lighter on dark as on the About page.
+          layer(
+            'wire',
+            Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF4C8FD6)
+                : const Color(0xFF0C559C),
+          ),
         ],
       ),
     );
@@ -108,14 +114,19 @@ void paintWordmark(Canvas canvas, double scale, LogoLayer layer) {
     canvas.drawPath(letters, stroke(const Color(0xFFFFFFFF), 16));
     return;
   }
-  const teal = Color(0xFF00A99D);
+  // White, to be tinted too.
+  const white = Color(0xFFFFFFFF);
   canvas.drawPath(
     Path()
       ..moveTo(292, 209)
-      ..cubicTo(296, 151, 427, 151, 431, 209),
-    stroke(teal, 8),
+      ..lineTo(292, 187)
+      ..quadraticBezierTo(292, 171, 308, 171)
+      ..lineTo(415, 171)
+      ..quadraticBezierTo(431, 171, 431, 187)
+      ..lineTo(431, 209),
+    stroke(white, 8),
   );
   for (final end in const [Offset(292, 209), Offset(431, 209)]) {
-    canvas.drawCircle(end, 11.5, Paint()..color = teal);
+    canvas.drawCircle(end, 11.5, Paint()..color = white);
   }
 }
