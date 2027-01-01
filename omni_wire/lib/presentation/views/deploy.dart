@@ -411,8 +411,8 @@ class _DeployFormState extends State<DeployForm> {
     return SettingsPage(
       children: [
         if (live) connectionCard(),
-        FormCard(icon: Icons.dns_outlined, 'Server', [
-          if (!live) ...[
+        if (!live)
+          FormCard(icon: Icons.dns_outlined, 'Server', [
             formNote(
               'Makes a zip that installs this broker on a server. OmniWire '
               'does not connect to it.',
@@ -432,17 +432,7 @@ class _DeployFormState extends State<DeployForm> {
                 (c) => cpu = c,
               ),
             ),
-          ],
-          formField(
-            certificates != CertificateSource.omniwire
-                ? "Server's name or IP (not needed)"
-                : live
-                ? 'Name in the certificate (empty: the SSH address)'
-                : "Server's name or IP",
-            host,
-            hint: 'mqtt.example.com',
-          ),
-        ]),
+          ]),
         FormCard(icon: Icons.verified_user_outlined, 'Certificates', [
           choice(
             'Certificates',
@@ -461,6 +451,18 @@ class _DeployFormState extends State<DeployForm> {
             },
           ),
           if (certificates == CertificateSource.omniwire) ...[
+            formField(
+              live
+                  ? 'Server address in the certificate (empty: SSH address)'
+                  : 'Server address in the certificate (IP or domain)',
+              host,
+              hint: 'mqtt.example.com',
+            ),
+            formNote(
+              'The address your board and app will connect to. It only goes '
+              'into the certificate; it does not change where the broker '
+              'listens.',
+            ),
             formField('Certificate valid for (days)', days),
             formNote(
               "Signed by this project's authority; boards and computers need "
