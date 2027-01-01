@@ -22,7 +22,7 @@ class About extends StatelessWidget {
     return SettingsPage(
       children: [
         card([
-          const Center(child: ProductLogo(width: 300)),
+          const Center(child: ProductLogo(large: true)),
           formNote('Build the board logic and its app in one place.'),
           formNote('Version $version'),
         ]),
@@ -35,13 +35,13 @@ class About extends StatelessWidget {
                 children: [
                   Image.asset(
                     'assets/softconnect_ink.png',
-                    width: 300,
+                    width: 324,
                     color: EnterpriseColors.textBright,
                     filterQuality: FilterQuality.medium,
                   ),
                   Image.asset(
                     'assets/softconnect_blue.png',
-                    width: 300,
+                    width: 324,
                     // Lighter on dark, where the brand blue is hard to read.
                     color: Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFF4C8FD6)

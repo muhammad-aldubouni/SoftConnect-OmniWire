@@ -36,5 +36,7 @@ flutter:
   assets:
     - assets/softconnect_ink.png
     - assets/softconnect_blue.png
-    - assets/omniwire_letters.png
-    - assets/omniwire_wire.png
+    - assets/omniwire_letters_145.png
+    - assets/omniwire_letters_290.png
+    - assets/omniwire_wire_145.png
+    - assets/omniwire_wire_290.png

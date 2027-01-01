@@ -5,16 +5,18 @@ import 'package:state_shell/material.dart';
 
 /// OmniWire's wordmark: a wire joining the two i's.
 class ProductLogo extends StatelessWidget {
-  const ProductLogo({super.key, this.width = 150});
+  const ProductLogo({super.key, this.large = false});
 
-  final double width;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // repaint when the theme changes
+    // Each size has images made for it: shrinking one on screen looks jagged.
+    final width = large ? 290 : 145;
     Widget layer(String name, [Color? tint]) => Image.asset(
-      'assets/omniwire_$name.png',
-      width: width,
+      'assets/omniwire_${name}_$width.png',
+      width: width.toDouble(),
       color: tint,
       filterQuality: FilterQuality.medium,
       excludeFromSemantics: true,
@@ -34,8 +36,9 @@ class ProductLogo extends StatelessWidget {
 enum LogoLayer { letters, wire }
 
 /// Draws one layer of the wordmark. The app shows it as an image, because its
-/// renderer leaves the edges of drawn shapes jagged; bake the images again
-/// after changing this.
+/// renderer leaves the edges of drawn shapes jagged, and of shrunk images too.
+/// After changing this, make the images in assets/ again, at each size shown
+/// and at twice that for 2.0x/.
 void paintWordmark(Canvas canvas, double scale, LogoLayer layer) {
   canvas.scale(scale);
   canvas.translate(-3, -153);
