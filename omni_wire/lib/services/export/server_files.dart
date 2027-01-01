@@ -83,6 +83,8 @@ id omniwire >/dev/null 2>&1 ||
 systemctl stop $service 2>/dev/null || true
 install -d -m 750 -g omniwire $home
 install -m 755 mqtts-broker $home/
+# Kept, so the unzipped folder can be deleted.
+install -m 755 uninstall.sh $home/
 install -m 640 -g omniwire users.json $home/
 ${_made ? '''install -d -m 750 -g omniwire $home/certs
 install -m 644 certs/ca.crt certs/server.crt $home/certs/
@@ -133,10 +135,10 @@ Ports (open them in the server's firewall):
 ${line('MQTT (unencrypted)', broker.tcpPort)}${line('MQTTS (board)', broker.mqttsPort)}${line('WebSocket (unencrypted)', broker.wsPort)}${line('Secure WebSocket (app)', broker.wssPort)}
 ${plain ? 'Unencrypted ports send passwords that others on the network can read.\n\n' : ''}${_made ? 'The certificate was made for ${settings.host}. Boards and computers need the\nproject\'s ca.crt to trust it.\n\n' : ''}${_own ? 'After your certificate is renewed: sudo systemctl restart $service\n\n' : ''}Look at it:  systemctl status $service
 Its log:     journalctl -u $service -f
-Remove it:   sudo sh uninstall.sh
+Remove it:   sudo sh $home/uninstall.sh
 
-This folder holds the logins${_made ? ' and the server\'s private key' : ''}. Delete it and the zip once
-installed.
+Once installed, the broker runs from $home: delete this folder and the
+zip, which hold the logins${_made ? ' and the server\'s private key' : ''}.
 ''';
   }
 }
