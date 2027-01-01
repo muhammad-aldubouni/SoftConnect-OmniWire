@@ -63,10 +63,7 @@ class NotificationHost extends StatelessWidget {
             ),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border(left: BorderSide(color: color, width: 4)),
-                ),
+              child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
                 child: Row(
                   children: [
