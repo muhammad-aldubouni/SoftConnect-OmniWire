@@ -1,5 +1,6 @@
 import 'package:omni_wire/presentation/viewmodels/appearance_viewmodel.dart';
 import 'package:omni_wire/presentation/views/about.dart';
+import 'package:omni_wire/presentation/views/deploy.dart';
 import 'package:omni_wire/presentation/views/appearance.dart';
 import 'package:omni_wire/presentation/widgets/glass.dart';
 import 'package:omni_wire/presentation/widgets/product_logo.dart';
@@ -125,7 +126,8 @@ class _IDEShellState extends State<IDEShell> {
 
   bool _shown(int tab) => vm.tabsState.data[tab];
 
-  bool get _inSettings => _shown(2) || _shown(4) || _shown(5) || _shown(6);
+  bool get _inSettings =>
+      _shown(2) || _shown(4) || _shown(5) || _shown(6) || _shown(7);
 
   Widget _navigation() => GlassPanel(
     padding: const EdgeInsets.all(12),
@@ -219,7 +221,9 @@ class _IDEShellState extends State<IDEShell> {
   }
 
   Widget _settings() {
-    final (title, page) = _shown(4)
+    final (title, page) = _shown(7)
+        ? ('Deploy', Column(children: [Deploy()]))
+        : _shown(4)
         ? ('Broker', Column(children: [Broker()]))
         : _shown(5)
         ? ('Appearance', Appearance())
@@ -239,6 +243,12 @@ class _IDEShellState extends State<IDEShell> {
                 navHeading('This project'),
                 NavItem('Connection', Icons.wifi, _shown(2), vm.viewConnection),
                 NavItem('Broker', Icons.dns_outlined, _shown(4), vm.viewBroker),
+                NavItem(
+                  'Deploy',
+                  Icons.cloud_upload_outlined,
+                  _shown(7),
+                  vm.viewDeploy,
+                ),
                 navHeading('OmniWire'),
                 NavItem(
                   'Appearance',

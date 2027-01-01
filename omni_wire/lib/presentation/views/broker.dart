@@ -333,9 +333,8 @@ class _BrokerFormState extends State<BrokerForm> {
         ]),
         FormCard(icon: Icons.cloud_upload_outlined, 'Run it on a server', [
           formNote(
-            'Copy the project\'s broker folder to a Linux server and '
-            'start run.sh, which is written when a secure port is set. '
-            'Leave certs/ca.key behind.',
+            'Use Deploy, in Settings, to make a zip that installs this broker '
+            'on a Linux server.',
           ),
         ]),
       ],

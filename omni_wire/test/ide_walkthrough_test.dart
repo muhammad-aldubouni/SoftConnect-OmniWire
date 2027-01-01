@@ -268,6 +268,14 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
+    // A server's broker is set up apart from the local one.
+    await tap(find.text('Deploy'));
+    expect(find.text('Export zip'), findsOneWidget);
+    await tap(find.text('Export zip'));
+    expect(find.textContaining("Enter the server's name"), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
     // The IDE's own settings.
     await tap(find.text('Appearance'));
     await tap(find.byType(Switch).at(1));

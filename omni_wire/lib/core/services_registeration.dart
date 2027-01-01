@@ -28,10 +28,23 @@ import 'package:omni_wire/services/project/project_servcie.dart';
 import 'package:omni_wire/services/project/project_service_imp.dart';
 import 'package:state_shell/app_shell.dart';
 
+import 'package:omni_wire/presentation/viewmodels/export_viewmodel.dart';
+import 'package:omni_wire/services/export/export_service.dart';
+import 'package:omni_wire/services/export/export_service_imp.dart';
+
 final GetIt serviceContainer = GetIt.instance;
 
 void registerServices() async {
   serviceContainer.registerLazySingleton(AppearanceViewmodel.new);
+  serviceContainer.registerLazySingleton<ExportService>(ExportServiceImp.new);
+  serviceContainer.registerLazySingleton(
+    () => ExportViewmodel(
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+    ),
+  );
   serviceContainer.registerLazySingleton(() => const App());
   serviceContainer.registerLazySingleton(NotificationsViewmodel.new);
   serviceContainer.registerLazySingleton(AppPreviewRunnerService.new);
