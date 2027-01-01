@@ -45,7 +45,9 @@ class _Bundles extends ExportServiceImp {
   }
 }
 
-RemoteOutput _ok(String output) => (code: 0, output: output);
+/// With the kind of warning real servers add.
+RemoteOutput _ok(String output) =>
+    (code: 0, output: output, errors: 'sudo: unable to resolve host vps\n');
 
 /// What is sent to Windows is base64 of UTF-16.
 String _script(String command) {
@@ -68,10 +70,16 @@ void main() {
   tearDown(() => project.deleteSync(recursive: true));
 
   RemoteOutput linux(String command) {
-    if (command.startsWith('uname')) return _ok('Linux\naarch64\n');
+    if (command.startsWith('echo')) {
+      return _ok('Welcome\nomniwire-system:Linux:aarch64\n');
+    }
     if (command == 'id -u') return _ok('1000\n');
-    if (command == 'sudo -n true') return (code: 1, output: 'password needed');
-    if (command.contains('echo missing')) return _ok('running\nlog line\n');
+    if (command == 'sudo -n true') {
+      return (code: 1, output: '', errors: 'password needed');
+    }
+    if (command.contains('omniwire-state')) {
+      return _ok('Welcome\nomniwire-state:running\nlog line\n');
+    }
     return _ok('');
   }
 
@@ -107,7 +115,7 @@ void main() {
   test('a failed install still removes the upload', () async {
     final server = _Server(
       (command) => command.contains('/install.sh')
-          ? (code: 1, output: 'no systemd')
+          ? (code: 1, output: 'no systemd', errors: '')
           : linux(command),
     );
     final done = await DeployServiceImp(
@@ -121,10 +129,13 @@ void main() {
 
   test('Windows is found and spoken to in PowerShell', () async {
     final server = _Server((command) {
-      if (command.startsWith('uname')) return (code: 1, output: 'not found');
+      // As cmd answers: the line comes back unexpanded.
+      if (command.startsWith('echo')) {
+        return _ok('"omniwire-system:\$(uname -s):\$(uname -m)"\r\n');
+      }
       final script = _script(command);
       if (script.contains('PROCESSOR_ARCHITECTURE')) return _ok('AMD64\r\n');
-      return _ok('stopped\r\n');
+      return _ok('omniwire-state:stopped\r\n');
     });
     final done = await DeployServiceImp(
       _Bundles(),
@@ -135,9 +146,40 @@ void main() {
     expect(done.data!.system, 'Windows, amd64');
     expect(done.data!.state, BrokerState.stopped);
     expect(
-      server.commands.map((c) => c.startsWith('uname') ? c : _script(c)),
+      server.commands.map((c) => c.startsWith('echo') ? c : _script(c)),
       contains(contains('Start-ScheduledTask')),
     );
+  });
+
+  test('no status is an error, not "not installed"', () async {
+    final server = _Server(
+      (command) =>
+          command.contains('omniwire-state') ||
+              command.contains('omniwire-state')
+          ? _ok('something else\n')
+          : linux(command),
+    );
+    final done = await DeployServiceImp(
+      _Bundles(),
+      connect: (_, _) async => server,
+    ).perform(project.path, target, secrets, DeployAction.check);
+    expect(done.errorMessage, contains('no status'));
+  });
+
+  test('a failed cleanup keeps the first error and says so', () async {
+    final server = _Server((command) {
+      if (command.contains('/install.sh')) {
+        return (code: 1, output: 'no systemd', errors: '');
+      }
+      if (command.startsWith('rm ')) throw const SocketException('gone');
+      return linux(command);
+    });
+    final done = await DeployServiceImp(
+      _Bundles(),
+      connect: (_, _) async => server,
+    ).perform(project.path, target, secrets, DeployAction.deploy);
+    expect(done.errorMessage, contains('no systemd'));
+    expect(done.errorMessage, contains('delete it'));
   });
 
   test('an unknown server is asked about, a changed one refused', () async {

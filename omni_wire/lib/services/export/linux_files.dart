@@ -26,9 +26,9 @@ class LinuxFiles extends ServerFiles {
 
   @override
   String get statusScript =>
-      '[ -f $_unitPath ] || { echo missing; exit 0; }\n'
-      'if systemctl is-active --quiet $service; then echo running; '
-      'else echo stopped; fi\n'
+      '[ -f $_unitPath ] || { echo omniwire-state:missing; exit 0; }\n'
+      'if systemctl is-active --quiet $service; then echo omniwire-state:running; '
+      'else echo omniwire-state:stopped; fi\n'
       'journalctl -u $service -n 40 --no-pager 2>&1 || true\n';
 
   @override

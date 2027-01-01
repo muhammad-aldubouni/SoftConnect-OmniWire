@@ -19,6 +19,8 @@ class DeployServiceImp implements DeployService {
   final ExportService exporter;
   final RemoteConnect connect;
 
+  static const _stateMarker = 'omniwire-state:';
+
   File _target(String project) => File('$project/deploy.json');
 
   @override
@@ -75,14 +77,22 @@ class DeployServiceImp implements DeployService {
       }
 
       final status = _done(await run(files.statusScript));
-      final lines = const LineSplitter().convert(status.trimLeft());
+      // A login script may print before it, so the marker is searched for.
+      final lines = const LineSplitter().convert(status);
+      final at = lines.indexWhere((line) => line.startsWith(_stateMarker));
+      final state = at < 0
+          ? null
+          : BrokerState.values.asNameMap()[lines[at]
+                .substring(_stateMarker.length)
+                .trim()];
+      if (state == null) {
+        throw _Failed('The server gave no status: ${status.trim()}');
+      }
       return Result(
         ServerStatus(
-          state:
-              BrokerState.values.asNameMap()[lines.firstOrNull?.trim()] ??
-              BrokerState.missing,
+          state: state,
           system: '${os.label}, ${cpu.goArch}',
-          log: lines.skip(1).join('\n').trimRight(),
+          log: lines.skip(at + 1).join('\n').trimRight(),
         ),
         false,
         '',
@@ -146,36 +156,59 @@ class DeployServiceImp implements DeployService {
     if (bundle.error) throw _Failed(bundle.errorMessage);
     final folder =
         'omniwire-upload-${Random.secure().nextInt(1 << 32).toRadixString(16)}';
+    final leftover =
+        'The folder $folder may still be in your home folder on the server. It '
+        'holds the private key: delete it.';
+    // It holds the logins and the private key.
+    Future<bool> remove() async {
+      try {
+        final done = server.os == ServerOs.windows
+            ? await run("Remove-Item -Recurse -Force '$folder'")
+            : await shell.run("rm -rf '$folder'");
+        return done.code == 0;
+      } catch (_) {
+        return false;
+      }
+    }
+
     try {
       await shell.upload(folder, bundle.data!);
       _done(await run(ServerFiles(server).installScript(folder)));
-    } finally {
-      // It holds the logins and the private key.
-      server.os == ServerOs.windows
-          ? await run("Remove-Item -Recurse -Force '$folder'")
-          : await shell.run("rm -rf '$folder'");
+    } catch (error) {
+      // The first failure is the one to report, whatever the cleanup does.
+      if (await remove()) rethrow;
+      final reason = error is _Failed ? error.message : '$error';
+      throw _Failed('$reason\n$leftover');
     }
+    if (!await remove()) throw _Failed(leftover);
   }
 
+  /// The last line printed: a login script may print before the answer.
+  static String _answer(RemoteOutput result) =>
+      result.output.trim().split('\n').last.trim();
+
   Future<(ServerOs, ServerCpu)> _detect(RemoteShell shell) async {
-    final unix = await shell.run('uname -s; uname -m');
-    final words = unix.output.trim().split(RegExp(r'\s+'));
-    var os = unix.code == 0
-        ? switch (words.first) {
-            'Linux' => ServerOs.linux,
-            'Darwin' => ServerOs.mac,
-            _ => null,
-          }
-        : null;
-    var machine = words.last;
+    final unix = await shell.run(
+      'echo "omniwire-system:\$(uname -s):\$(uname -m)"',
+    );
+    // cmd prints the line as it is, PowerShell with both answers empty.
+    final found = RegExp(
+      r'^omniwire-system:([^:$\s]+):([^:$\s]+)\s*$',
+      multiLine: true,
+    ).firstMatch(unix.output);
+    final name = found?.group(1) ?? '';
+    var os = switch (name) {
+      'Linux' => ServerOs.linux,
+      'Darwin' => ServerOs.mac,
+      _ => null,
+    };
+    var machine = found?.group(2) ?? '';
     // Windows has no uname, or one from Git.
-    if (os == null &&
-        (unix.code != 0 ||
-            RegExp('^(MINGW|MSYS|CYGWIN)').hasMatch(words.first))) {
+    if (name.isEmpty || RegExp('^(MINGW|MSYS|CYGWIN)').hasMatch(name)) {
       final windows = await _powershell(shell)(r'$env:PROCESSOR_ARCHITECTURE');
       if (windows.code == 0) {
         os = ServerOs.windows;
-        machine = windows.output.trim();
+        machine = _answer(windows);
       }
     }
     final cpu = switch (machine.toLowerCase()) {
@@ -185,9 +218,7 @@ class DeployServiceImp implements DeployService {
       _ => null,
     };
     if (os == null || cpu == null || !os.cpus.contains(cpu)) {
-      throw _Failed(
-        'This server is not supported: ${unix.output.trim()} $machine',
-      );
+      throw _Failed('This server is not supported: $name $machine');
     }
     return (os, cpu);
   }
@@ -213,7 +244,7 @@ class DeployServiceImp implements DeployService {
     String password,
   ) async {
     String quoted(String script) => "'${script.replaceAll("'", r"'\''")}'";
-    if ((await shell.run('id -u')).output.trim() == '0') {
+    if (_answer(await shell.run('id -u')) == '0') {
       return (script) => shell.run('sh -c ${quoted(script)}');
     }
     if ((await shell.run('sudo -n true')).code == 0) {
@@ -236,7 +267,8 @@ class DeployServiceImp implements DeployService {
 
   String _done(RemoteOutput result) {
     if (result.code != 0) {
-      throw _Failed('The server reported: ${result.output.trim()}');
+      final said = '${result.output}\n${result.errors}'.trim();
+      throw _Failed('The server reported: $said');
     }
     return result.output;
   }

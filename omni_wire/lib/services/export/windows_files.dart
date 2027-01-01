@@ -39,15 +39,17 @@ if (-not ([Security.Principal.WindowsPrincipal]$me).IsInRole($admin)) {
       '''
 $_target
 if (-not (Get-ScheduledTask -TaskName $_task -ErrorAction SilentlyContinue)) {
-  'missing'
+  'omniwire-state:missing'
   exit 0
 }
-if (Get-Process mqtts-broker -ErrorAction SilentlyContinue) { 'running' } else { 'stopped' }
+if (Get-Process mqtts-broker -ErrorAction SilentlyContinue) { 'omniwire-state:running' } else { 'omniwire-state:stopped' }
 Get-Content "\$target\\logs\\broker.log" -Tail 40 -ErrorAction SilentlyContinue''';
 
   @override
   String controlScript(DeployAction action) {
-    const start = 'Start-ScheduledTask -TaskName $_task';
+    // The wait lets it come up before its status is read.
+    const start =
+        'Start-ScheduledTask -TaskName $_task\nStart-Sleep -Seconds 3';
     return [
       _admin,
       _target,

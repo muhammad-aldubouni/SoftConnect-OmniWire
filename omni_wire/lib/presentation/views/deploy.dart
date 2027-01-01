@@ -8,6 +8,7 @@ import 'package:omni_wire/presentation/viewmodels/live_deploy_viewmodel.dart';
 import 'package:omni_wire/presentation/views/connection.dart';
 import 'package:omni_wire/presentation/widgets/empty_state.dart';
 import 'package:omni_wire/presentation/widgets/form_card.dart';
+import 'package:omni_wire/services/export/server_files.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:state_shell/material.dart';
 
@@ -101,7 +102,11 @@ class _DeployFormState extends State<DeployForm> {
   late ServerOs os = saved.os;
   late ServerCpu cpu = saved.cpu;
   late CertificateSource certificates = saved.certificates;
+
+  /// The accepted identity, and the address it was accepted for.
   late String fingerprint = target.fingerprint;
+  late String trustedHost = target.host;
+  late String trustedPort = target.port;
   late final address = TextEditingController(text: target.host);
   late final sshPort = TextEditingController(text: target.port);
   late final user = TextEditingController(text: target.user);
@@ -172,10 +177,8 @@ class _DeployFormState extends State<DeployForm> {
       server: settings,
     );
     // An accepted identity belongs to one address.
-    final same = to.host == target.host && to.port == target.port;
-    return to.trusting(
-      same || fingerprint != target.fingerprint ? fingerprint : '',
-    );
+    final same = to.host == trustedHost && to.port == trustedPort;
+    return to.trusting(same ? fingerprint : '');
   }
 
   void perform(DeployAction action) {
@@ -297,7 +300,8 @@ class _DeployFormState extends State<DeployForm> {
       formNote(
         'Deploy again to apply changed ports, certificates or logins. A new '
         'address, port or mode also needs Settings → Connection and an upload '
-        'to the board.',
+        'to the board. Open these TCP ports in the server\'s firewall: '
+        '${ServerFiles(settings).ports.join(', ')}.',
       ),
       if (server.unknownServer case final identity?)
         FormCard(icon: Icons.fingerprint, 'Trust this server?', [
@@ -320,7 +324,11 @@ class _DeployFormState extends State<DeployForm> {
                 onPressed: () async {
                   final trusted = await server.trust();
                   if (trusted != null && mounted) {
-                    setState(() => fingerprint = trusted.fingerprint);
+                    setState(() {
+                      fingerprint = trusted.fingerprint;
+                      trustedHost = trusted.host;
+                      trustedPort = trusted.port;
+                    });
                   }
                 },
                 child: const Text('Trust and continue'),

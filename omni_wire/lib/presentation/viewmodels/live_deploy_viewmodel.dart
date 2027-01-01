@@ -18,8 +18,18 @@ class LiveDeployViewmodel extends ChangeNotifier {
   /// What is running, or null.
   DeployAction? busy;
 
-  /// Typed once per run of the IDE, never written to disk.
-  SshSecrets secrets = const SshSecrets();
+  SshSecrets _secrets = const SshSecrets();
+  String? _secretsProject;
+
+  /// Typed once per run of the IDE, never written to disk. Each project's
+  /// passwords stay with it, so they never reach another's server.
+  SshSecrets get secrets =>
+      _secretsProject == directory ? _secrets : const SshSecrets();
+
+  set secrets(SshSecrets typed) {
+    _secrets = typed;
+    _secretsProject = directory;
+  }
 
   ServerStatus? _status;
   ({DeployTarget target, DeployAction action, String fingerprint})? _trust;

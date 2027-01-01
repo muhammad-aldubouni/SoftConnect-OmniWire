@@ -1,6 +1,8 @@
 import 'package:omni_wire/domain/entities/deploy_target.dart';
 
-typedef RemoteOutput = ({int code, String output});
+/// [output] is what the command printed, [errors] what it complained about:
+/// kept apart, so a warning is never read as an answer.
+typedef RemoteOutput = ({int code, String output, String errors});
 
 /// A connection to a server.
 abstract class RemoteShell {

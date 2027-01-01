@@ -23,14 +23,15 @@ class MacFiles extends ServerFiles {
 
   @override
   String get statusScript =>
-      '[ -f $_plist ] || { echo missing; exit 0; }\n'
+      '[ -f $_plist ] || { echo omniwire-state:missing; exit 0; }\n'
       "if launchctl print system/$_label 2>/dev/null | grep -q 'state = running'; "
-      'then echo running; else echo stopped; fi\n'
+      'then echo omniwire-state:running; else echo omniwire-state:stopped; fi\n'
       'tail -n 40 $_home/broker.log 2>&1 || true\n';
 
   @override
   String controlScript(DeployAction action) {
-    const start = '$_loaded || launchctl bootstrap system $_plist';
+    // The wait lets it come up before its status is read.
+    const start = '$_loaded || launchctl bootstrap system $_plist\nsleep 2';
     return switch (action) {
       DeployAction.start => start,
       // KeepAlive would start a killed process again, so the job is unloaded.

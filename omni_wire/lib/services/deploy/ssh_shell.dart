@@ -63,15 +63,19 @@ class SshShell implements RemoteShell {
       session.stdin.add(Uint8List.fromList(utf8.encode(input)));
     }
     await session.stdin.close();
-    final bytes = BytesBuilder();
+    final out = BytesBuilder();
+    final errors = BytesBuilder();
     await Future.wait([
-      session.stdout.forEach(bytes.add),
-      session.stderr.forEach(bytes.add),
+      session.stdout.forEach(out.add),
+      session.stderr.forEach(errors.add),
     ]).timeout(const Duration(minutes: 3));
     await session.done;
+    String text(BytesBuilder bytes) =>
+        utf8.decode(bytes.takeBytes(), allowMalformed: true);
     return (
       code: session.exitCode ?? -1,
-      output: utf8.decode(bytes.takeBytes(), allowMalformed: true),
+      output: text(out),
+      errors: text(errors),
     );
   }
 
