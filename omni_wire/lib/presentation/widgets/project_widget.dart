@@ -19,112 +19,60 @@ class ProjectWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: vm,
-      builder: (context, _) => PopupMenuButton<ProjectMenuAction>(
-        tooltip: 'Project menu',
-        offset: const Offset(0, 8),
-        color: EnterpriseColors.surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 10,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: EnterpriseColors.border),
-        ),
-        onSelected: (action) =>
-            unawaited(runProjectAction(context, vm, action)),
-        itemBuilder: (context) => [
-          _buildMenuItem(
-            icon: Icons.add_box_outlined,
-            label: 'New project',
-            value: ProjectMenuAction.create,
-          ),
-          _buildMenuItem(
-            icon: Icons.folder_open_outlined,
-            label: 'Open project',
-            value: ProjectMenuAction.open,
-          ),
-          const PopupMenuDivider(height: 8),
-          _buildMenuItem(
-            icon: Icons.save_outlined,
-            label: 'Save project',
-            value: ProjectMenuAction.save,
+      // The app's own button and menu, so it looks and lights up like the rest.
+      builder: (context, _) => MenuAnchor(
+        alignmentOffset: const Offset(0, 8),
+        menuChildren: [
+          _item(context, Icons.add_box_outlined, 'New project', .create),
+          _item(context, Icons.folder_open_outlined, 'Open project', .open),
+          const Divider(height: 8),
+          _item(
+            context,
+            Icons.save_outlined,
+            'Save project',
+            .save,
             enabled: vm.currentProject != null,
           ),
         ],
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 38, maxWidth: 210),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: EnterpriseColors.field,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: EnterpriseColors.panel),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(
-                  color: EnterpriseColors.selected.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Icon(
-                  Icons.folder_open_rounded,
-                  size: 15,
-                  color: EnterpriseColors.selected,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  vm.currentProject?.name ?? 'Project',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.jetBrainsMono(
-                    color: EnterpriseColors.textPrimary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+        builder: (context, menu, _) => Tooltip(
+          message: 'Project menu',
+          child: OutlinedButton(
+            onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                const Icon(Icons.folder_open_outlined, size: 18),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 170),
+                  child: Text(
+                    vm.currentProject?.name ?? 'Project',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: 18,
-                color: EnterpriseColors.textMuted,
-              ),
-            ],
+                const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  PopupMenuItem<ProjectMenuAction> _buildMenuItem({
-    required IconData icon,
-    required String label,
-    required ProjectMenuAction value,
+  Widget _item(
+    BuildContext context,
+    IconData icon,
+    String label,
+    ProjectMenuAction action, {
     bool enabled = true,
-  }) {
-    return PopupMenuItem<ProjectMenuAction>(
-      value: value,
-      enabled: enabled,
-      height: 38,
-      child: Row(
-        children: [
-          Icon(icon, size: 17, color: EnterpriseColors.textMuted),
-          const SizedBox(width: 10),
-          Text(
-            label,
-            style: GoogleFonts.jetBrainsMono(
-              color: EnterpriseColors.textPrimary,
-              fontSize: 11,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  }) => MenuItemButton(
+    leadingIcon: Icon(icon, size: 18),
+    onPressed: enabled
+        ? () => unawaited(runProjectAction(context, vm, action))
+        : null,
+    child: Text(label),
+  );
 }
 
 /// Creates, opens or saves a project and reports how it went.
