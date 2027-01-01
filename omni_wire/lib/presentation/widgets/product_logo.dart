@@ -9,39 +9,44 @@ class ProductLogo extends StatelessWidget {
 
   final double width;
 
-  static const _drawing = Size(580, 160);
-
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // repaint when the theme changes
+    Widget layer(String name, [Color? tint]) => Image.asset(
+      'assets/omniwire_$name.png',
+      width: width,
+      color: tint,
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
+    );
     return Semantics(
       label: 'OmniWire',
-      child: CustomPaint(
-        size: _drawing * (width / _drawing.width),
-        painter: _WordmarkPainter(EnterpriseColors.textBright),
+      child: Stack(
+        children: [
+          layer('letters', EnterpriseColors.textBright),
+          layer('wire'),
+        ],
       ),
     );
   }
 }
 
-class _WordmarkPainter extends CustomPainter {
-  _WordmarkPainter(this.ink);
+enum LogoLayer { letters, wire }
 
-  final Color ink;
+/// Draws one layer of the wordmark. The app shows it as an image, because its
+/// renderer leaves the edges of drawn shapes jagged; bake the images again
+/// after changing this.
+void paintWordmark(Canvas canvas, double scale, LogoLayer layer) {
+  canvas.scale(scale);
+  canvas.translate(-3, -153);
+  Paint stroke(Color color, double width) => Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
 
-  static const _wire = Color(0xFF00A99D);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / ProductLogo._drawing.width);
-    canvas.translate(-3, -153);
-    Paint stroke(Color color, double width) => Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
+  if (layer == LogoLayer.letters) {
     final letters = Path()
       // o
       ..addOval(Rect.fromCircle(center: const Offset(47, 268), radius: 30))
@@ -96,19 +101,18 @@ class _WordmarkPainter extends CustomPainter {
         -math.pi * 1.76,
         false,
       );
-    canvas.drawPath(letters, stroke(ink, 16));
-
-    canvas.drawPath(
-      Path()
-        ..moveTo(292, 209)
-        ..cubicTo(296, 151, 427, 151, 431, 209),
-      stroke(_wire, 8),
-    );
-    for (final end in const [Offset(292, 209), Offset(431, 209)]) {
-      canvas.drawCircle(end, 11.5, Paint()..color = _wire);
-    }
+    // White, to be tinted by the theme.
+    canvas.drawPath(letters, stroke(const Color(0xFFFFFFFF), 16));
+    return;
   }
-
-  @override
-  bool shouldRepaint(_WordmarkPainter oldDelegate) => oldDelegate.ink != ink;
+  const teal = Color(0xFF00A99D);
+  canvas.drawPath(
+    Path()
+      ..moveTo(292, 209)
+      ..cubicTo(296, 151, 427, 151, 431, 209),
+    stroke(teal, 8),
+  );
+  for (final end in const [Offset(292, 209), Offset(431, 209)]) {
+    canvas.drawCircle(end, 11.5, Paint()..color = teal);
+  }
 }

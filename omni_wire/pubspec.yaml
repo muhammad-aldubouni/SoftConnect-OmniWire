@@ -34,4 +34,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/softconnect.png
+    - assets/softconnect_ink.png
+    - assets/softconnect_blue.png
+    - assets/omniwire_letters.png
+    - assets/omniwire_wire.png

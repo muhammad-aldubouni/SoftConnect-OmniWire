@@ -28,13 +28,28 @@ class About extends StatelessWidget {
         ]),
         card([
           formNote('A product of'),
-          // The logo has a white background of its own.
-          ClipRRect(
-            borderRadius: BorderRadius.circular(EnterpriseColors.cardRadius),
-            child: Image.asset(
-              'assets/softconnect.png',
-              width: 340,
-              semanticLabel: 'SoftConnect Integrated Solutions',
+          Semantics(
+            label: 'SoftConnect Integrated Solutions',
+            child: Center(
+              child: Stack(
+                children: [
+                  Image.asset(
+                    'assets/softconnect_ink.png',
+                    width: 300,
+                    color: EnterpriseColors.textBright,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                  Image.asset(
+                    'assets/softconnect_blue.png',
+                    width: 300,
+                    // Lighter on dark, where the brand blue is hard to read.
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFF4C8FD6)
+                        : null,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                ],
+              ),
             ),
           ),
         ]),
