@@ -2,12 +2,33 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:omni_wire/domain/entities/result.dart';
 import 'package:omni_wire/domain/entities/tool.dart';
+import 'package:omni_wire/presentation/viewmodels/toolchain_viewmodel.dart';
 import 'package:omni_wire/services/app_previewer/app_preview_runner_service.dart';
 import 'package:omni_wire/services/toolchain/android_tools.dart';
 import 'package:omni_wire/services/toolchain/host.dart';
 import 'package:omni_wire/services/toolchain/toolchain.dart';
 import 'package:omni_wire/services/toolchain/toolchain_service_imp.dart';
+
+class _Lines extends ToolchainServiceImp {
+  @override
+  Future<Result<bool>> update({
+    required void Function(String line) onLog,
+  }) async {
+    for (final line in [
+      'Downloading Go…',
+      '  10%',
+      '  20%',
+      'Unpacking Go…',
+      '[=  ] 25% x',
+      '[== ] 50% x',
+    ]) {
+      onLog(line);
+    }
+    return const Result(true, false, '');
+  }
+}
 
 void main() {
   test('a bad download or a broken tool keeps the old one', () async {
@@ -187,6 +208,17 @@ void main() {
       '${commandLineToolsRelease(list, Host.macArm).url}',
       endsWith('/arm.zip'),
     );
+  });
+
+  test('a newer percentage takes the place of the last', () async {
+    final vm = ToolchainViewmodel(_Lines(), inUse: () => false);
+    await vm.update();
+    expect(vm.log, [
+      'Downloading Go…',
+      '  20%',
+      'Unpacking Go…',
+      '[== ] 50% x',
+    ]);
   });
 
   test('the default folder survives a build', () {

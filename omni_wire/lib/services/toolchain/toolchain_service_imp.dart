@@ -424,6 +424,8 @@ class ToolchainServiceImp implements ToolchainService {
     final request = await client.getUrl(url);
     // GitHub refuses a request without one.
     request.headers.set(HttpHeaders.userAgentHeader, 'toolchain-updater');
+    // Unpacked on the way, a file outgrows the length the progress counts to.
+    request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
     final response = await request.close();
     if (response.statusCode != 200) {
       throw HttpException('Error ${response.statusCode}', uri: url);

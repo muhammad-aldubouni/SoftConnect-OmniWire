@@ -176,6 +176,7 @@ void main() {
     final server = await HttpServer.bind('127.0.0.1', 0);
     addTearDown(server.close);
     server.listen((request) async {
+      expect(request.headers.value('accept-encoding'), 'identity');
       request.response.contentLength = File(tar).lengthSync();
       await request.response.addStream(File(tar).openRead());
       await request.response.close();

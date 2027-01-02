@@ -52,7 +52,16 @@ class ToolchainViewmodel extends ChangeNotifier {
   Future<Result<bool>> update() =>
       _install(() => service.update(onLog: _onLog));
 
+  /// Our own percentages, and the bar sdkmanager draws.
+  static final _progress = RegExp(r'^\s*(\[[= ]*\]\s*)?\d+%');
+
   void _onLog(String line) {
+    // A newer reading takes the place of the last one.
+    if (_progress.hasMatch(line) &&
+        log.isNotEmpty &&
+        _progress.hasMatch(log.last)) {
+      log.removeLast();
+    }
     log.add(line);
     if (log.length > 12) log.removeAt(0);
     notifyListeners();
