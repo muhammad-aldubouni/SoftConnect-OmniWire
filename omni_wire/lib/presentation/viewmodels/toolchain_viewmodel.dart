@@ -43,7 +43,22 @@ class ToolchainViewmodel extends ChangeNotifier {
     return result;
   }
 
-  Future<Result<bool>> update() async {
+  bool get androidReady => service.androidReady;
+
+  /// Call only once the user has accepted Google's licence.
+  Future<Result<bool>> installAndroid() =>
+      _install(() => service.installAndroid(onLog: _onLog));
+
+  Future<Result<bool>> update() =>
+      _install(() => service.update(onLog: _onLog));
+
+  void _onLog(String line) {
+    log.add(line);
+    if (log.length > 12) log.removeAt(0);
+    notifyListeners();
+  }
+
+  Future<Result<bool>> _install(Future<Result<bool>> Function() run) async {
     if (busy) return const Result(false, true, 'It is already running.');
     if (inUse()) {
       return const Result(
@@ -55,13 +70,7 @@ class ToolchainViewmodel extends ChangeNotifier {
     busy = true;
     log.clear();
     notifyListeners();
-    final result = await service.update(
-      onLog: (line) {
-        log.add(line);
-        if (log.length > 12) log.removeAt(0);
-        notifyListeners();
-      },
-    );
+    final result = await run();
     busy = false;
     notifyListeners();
     return result;

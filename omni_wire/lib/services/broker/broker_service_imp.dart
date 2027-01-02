@@ -185,7 +185,7 @@ class BrokerServiceImp implements BrokerService {
     bool newAuthority = false,
     int days = BrokerSettings.maxCertificateDays,
   }) async {
-    // The script writes the host into an OpenSSL config.
+    // The host goes into the certificate as it is.
     if (!BrokerSettings.isAddress(host)) {
       return const Result(false, true, 'Enter the server name or IP first.');
     }
@@ -198,11 +198,12 @@ class BrokerServiceImp implements BrokerService {
           '${certs.path}.old-${DateTime.now().millisecondsSinceEpoch}',
         );
       }
-      final made = await Process.run('bash', [
-        File('$source/gen-certs.sh').absolute.path,
-        host,
-        '$days',
-      ], workingDirectory: folder.path);
+      final made = await Process.run(
+        Toolchain.instance.require(go),
+        ['run', './gencerts', host, '$days', certs.absolute.path],
+        workingDirectory: Directory(source).absolute.path,
+        environment: Toolchain.instance.environment,
+      );
       if (made.exitCode != 0) {
         return Result(
           false,
@@ -218,7 +219,9 @@ class BrokerServiceImp implements BrokerService {
 
   /// The project's own copy of the broker, rebuilt when the code has changed.
   Future<String> _build(String project) async {
-    final binary = '${_create(project).path}/mqtts-broker';
+    final binary =
+        '${_create(project).path}/mqtts-broker'
+        '${Platform.isWindows ? '.exe' : ''}';
     final built = await Process.run(
       Toolchain.instance.require(go),
       ['build', '-o', binary, '.'],

@@ -122,13 +122,18 @@ class _Provision implements ProvisionService {
   void resume(String project) {}
 }
 
-/// The user's first trial, by tapping, at the app's default window size.
 /// Everything installed, whatever this machine has.
 class _Tools implements ToolchainService {
   @override
   String get folder => '/tools';
   @override
   bool get complete => true;
+  @override
+  bool get androidReady => false;
+  @override
+  Future<Result<bool>> installAndroid({
+    required void Function(String line) onLog,
+  }) async => const Result(true, false, '');
   @override
   Map<Tool, String?> installed() => {for (final tool in Tool.values) tool: '1'};
   @override
@@ -144,6 +149,7 @@ class _Tools implements ToolchainService {
   }) async => const Result(true, false, '');
 }
 
+/// The user's first trial, by tapping, at the app's default window size.
 void main() {
   testWidgets('BOOT button toggles the onboard LED', (tester) async {
     tester.view.physicalSize = const Size(1280, 720);
@@ -332,6 +338,11 @@ void main() {
     expect(find.text("Enter the server's name or IP."), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
+
+    // The app, built to give to others.
+    await tap(find.text('Export app'));
+    expect(find.text('App ID'), findsOneWidget);
+    expect(find.text('Needs a Mac with Xcode.'), findsNWidgets(2));
 
     // The IDE's own settings.
     await tap(find.text('Appearance'));

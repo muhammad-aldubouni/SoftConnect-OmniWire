@@ -164,11 +164,18 @@ class ExportServiceImp implements ExportService {
       final file = File('${kept.path}/$name');
       if (file.existsSync()) file.copySync('${made.path}/$name');
     }
-    final run = await Process.run('bash', [
-      File('$source/gen-certs.sh').absolute.path,
-      settings.host,
-      settings.certificateDays,
-    ], workingDirectory: work.path);
+    final run = await Process.run(
+      Toolchain.instance.require(go),
+      [
+        'run',
+        './gencerts',
+        settings.host,
+        settings.certificateDays,
+        made.absolute.path,
+      ],
+      workingDirectory: Directory(source).absolute.path,
+      environment: Toolchain.instance.environment,
+    );
     if (run.exitCode != 0) {
       return 'Could not make the certificate: ${run.stderr}';
     }

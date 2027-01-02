@@ -8,6 +8,7 @@ import 'package:omni_wire/presentation/viewmodels/toolchain_viewmodel.dart';
 import 'package:omni_wire/presentation/viewmodels/appearance_viewmodel.dart';
 import 'package:omni_wire/presentation/views/about.dart';
 import 'package:omni_wire/presentation/views/deploy.dart';
+import 'package:omni_wire/presentation/views/app_export.dart';
 import 'package:omni_wire/presentation/views/appearance.dart';
 import 'package:omni_wire/presentation/widgets/glass.dart';
 import 'package:omni_wire/presentation/widgets/product_logo.dart';
@@ -168,7 +169,8 @@ class _IDEShellState extends State<IDEShell> {
       _shown(5) ||
       _shown(6) ||
       _shown(7) ||
-      _shown(8);
+      _shown(8) ||
+      _shown(10);
 
   Widget _navigation() => GlassPanel(
     padding: const EdgeInsets.all(12),
@@ -268,6 +270,8 @@ class _IDEShellState extends State<IDEShell> {
         ? ('Tools', Tools())
         : _shown(7)
         ? ('Deploy', Column(children: [Deploy()]))
+        : _shown(10)
+        ? ('Export app', Column(children: [AppExport()]))
         : _shown(4)
         ? ('Broker', Column(children: [Broker()]))
         : _shown(5)
@@ -293,6 +297,12 @@ class _IDEShellState extends State<IDEShell> {
                   Icons.cloud_upload_outlined,
                   _shown(7),
                   vm.viewDeploy,
+                ),
+                NavItem(
+                  'Export app',
+                  Icons.ios_share,
+                  _shown(10),
+                  vm.viewAppExport,
                 ),
                 navHeading('OmniWire'),
                 NavItem(

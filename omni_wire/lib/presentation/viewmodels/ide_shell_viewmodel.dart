@@ -24,8 +24,8 @@ class IdeShellViewmodel extends ChangeNotifier {
   final ProjectServcie projectService;
 
   /// Code, app, connection, firmware, broker, appearance, about,
-  /// deploy, tools, library.
-  static const _tabs = 10;
+  /// deploy, tools, library, export app.
+  static const _tabs = 11;
   var tabsState = List.filled(_tabs, false).toNotifier<List<bool>>();
   Project? currentProject;
 
@@ -81,6 +81,8 @@ class IdeShellViewmodel extends ChangeNotifier {
   void viewTools() => _view(8);
 
   void viewLibrary() => _view(9);
+
+  void viewAppExport() => _view(10);
 
   void _view(int tab) =>
       tabsState.update((_) => [for (var i = 0; i < _tabs; i++) i == tab]);

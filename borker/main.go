@@ -50,7 +50,7 @@ func main() {
 	if !*noTLS && (*tlsAddr != "" || *wssAddr != "") {
 		cert, err := tls.LoadX509KeyPair(*certFile, *keyFile)
 		if err != nil {
-			logger.Fatalf("load TLS cert/key (run ./gen-certs.sh <host>): %v", err)
+			logger.Fatalf("load TLS cert/key (run go run ./gencerts <host>): %v", err)
 		}
 		cfg.TLSAddr, cfg.WSSAddr = *tlsAddr, *wssAddr
 		cfg.TLSConfig = &tls.Config{

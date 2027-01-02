@@ -18,6 +18,42 @@ Future<void> updateTools() async {
       : notices.success('The tools are up to date.');
 }
 
+/// Installs the Android tools, once Google's licence is accepted.
+Future<void> installAndroidTools(BuildContext context) async {
+  final vm = serviceContainer.get<ToolchainViewmodel>();
+  final accepted =
+      vm.androidReady ||
+      await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Android SDK licence'),
+              content: const SelectableText(
+                'Android apps are built with Google\'s Android SDK, which '
+                'has its own licence. Read it at\n\n'
+                'https://developer.android.com/studio/terms\n\n'
+                'By pressing Accept you agree to it.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Accept and install'),
+                ),
+              ],
+            ),
+          ) ==
+          true;
+  if (!accepted) return;
+  final result = await vm.installAndroid();
+  final notices = serviceContainer.get<NotificationsViewmodel>();
+  result.error
+      ? notices.error(result.errorMessage)
+      : notices.success('The Android tools are installed.');
+}
+
 /// The programs the IDE builds with.
 class Tools extends StatelessWidget {
   const Tools({super.key});
@@ -105,6 +141,29 @@ class Tools extends StatelessWidget {
                     fontSize: 12,
                   ),
                 ),
+            ]),
+            FormCard(icon: Icons.android, 'Android', [
+              formNote(
+                'Only needed to export Android apps: Java and Google\'s '
+                'Android SDK. The first build downloads a few gigabytes more.',
+              ),
+              _row(
+                'Android tools',
+                vm.androidReady ? 'Installed' : 'Not installed',
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: vm.busy || !vm.ready
+                      ? null
+                      : () => installAndroidTools(context),
+                  icon: const Icon(Icons.download, size: 16),
+                  label: Text(
+                    vm.androidReady ? 'Check for updates' : 'Install',
+                  ),
+                ),
+              ),
+              if (!vm.ready) formNote('Install the tools above first.'),
             ]),
           ],
         );

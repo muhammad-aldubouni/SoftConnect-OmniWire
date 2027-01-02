@@ -52,6 +52,10 @@ import 'package:omni_wire/presentation/viewmodels/toolchain_viewmodel.dart';
 import 'package:omni_wire/services/toolchain/toolchain_service.dart';
 import 'package:omni_wire/services/toolchain/toolchain_service_imp.dart';
 
+import 'package:omni_wire/presentation/viewmodels/app_export_viewmodel.dart';
+import 'package:omni_wire/services/app_export/app_export_service.dart';
+import 'package:omni_wire/services/app_export/app_export_service_imp.dart';
+
 final GetIt serviceContainer = GetIt.instance;
 
 void registerServices() async {
@@ -98,11 +102,23 @@ void registerServices() async {
       inUse: () =>
           serviceContainer.get<AppPreviewRunnerService>().isRunning ||
           serviceContainer.get<FirmwareViewmodel>().busy ||
+          serviceContainer.get<AppExportViewmodel>().busy ||
           serviceContainer.get<BoardsViewmodel>().busy ||
           serviceContainer.get<ComponentsViewmodel>().busy ||
           serviceContainer.get<WifiViewmodel>().busy ||
           serviceContainer.get<ControlsViewmodel>().busy ||
           serviceContainer.get<ControlsViewmodel>().runner.isRunning,
+    ),
+  );
+  serviceContainer.registerLazySingleton<AppExportService>(
+    () => AppExportServiceImp(serviceContainer.get()),
+  );
+  serviceContainer.registerLazySingleton(
+    () => AppExportViewmodel(
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
+      serviceContainer.get(),
     ),
   );
   serviceContainer.registerLazySingleton<ExportService>(ExportServiceImp.new);

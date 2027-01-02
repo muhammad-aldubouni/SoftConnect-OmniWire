@@ -601,6 +601,7 @@ class _PreviewState extends State<Preview> {
         arguments,
         workingDirectory: workshop,
         environment: tools.environment,
+        runInShell: Platform.isWindows,
       );
       final got = await run(['pub', 'get']);
       if (got.exitCode != 0) return Result(null, true, '${got.stderr}');
